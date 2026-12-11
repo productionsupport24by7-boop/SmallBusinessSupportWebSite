@@ -26,6 +26,10 @@ public class SupportOpsDbContext
 
     public DbSet<EmailOutbox> EmailOutbox { get; set; }
     public DbSet<TicketActivity> TicketActivities => Set<TicketActivity>();
+    public DbSet<TicketNote> TicketNotes => Set<TicketNote>();
+    public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
+    public DbSet<SitePage> SitePages => Set<SitePage>();
+    public DbSet<SitePageSection> SitePageSections => Set<SitePageSection>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

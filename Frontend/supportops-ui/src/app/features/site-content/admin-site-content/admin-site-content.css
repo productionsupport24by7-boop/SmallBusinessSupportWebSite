@@ -1,0 +1,156 @@
+.cms {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.cms-header,
+.sections-header,
+.section-title,
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cms-header {
+  margin-bottom: 24px;
+}
+
+.cms-header h1,
+.cms-header p,
+.sections-header h3,
+.sections-header p {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.eyebrow {
+  color: var(--primary-dark);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.cms-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.page-list,
+.editor,
+.section-editor {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.page-list {
+  padding: 16px;
+}
+
+.page-item {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.page-item:hover,
+.page-item.selected {
+  border-color: #bfdbfe;
+  background: var(--primary-light);
+}
+
+.page-item span,
+.page-item small {
+  display: block;
+}
+
+.page-item small {
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+
+.editor {
+  padding: 24px;
+}
+
+.editor > mat-form-field,
+.section-editor mat-form-field {
+  width: 100%;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.section-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.section-editor {
+  padding: 16px;
+  background: var(--surface-secondary);
+}
+
+.section-title h4 {
+  margin: 0;
+}
+
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.message {
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.message.error {
+  border-color: #fecaca;
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.message.success {
+  border-color: #bbf7d0;
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+@media (max-width: 800px) {
+  .cms-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .cms {
+    padding: 24px 16px;
+  }
+
+  .cms-header,
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cms-header {
+    align-items: flex-start;
+  }
+}

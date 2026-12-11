@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { UserProfile, UpdateUserProfileRequest } from '../models/UserProfile';
+import { API_BASE_URL } from './api-base-url';
 
 @Injectable({
   providedIn: 'root',
@@ -10,7 +10,7 @@ import { UserProfile, UpdateUserProfileRequest } from '../models/UserProfile';
 export class UserProfileService {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = `${environment.apiUrl}/api/users`;
+  private readonly apiUrl = `${inject(API_BASE_URL)}/api/users`;
 
   getMyProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${this.apiUrl}/me`);

@@ -14,12 +14,18 @@ public class TicketsController : ControllerBase
     private readonly ITicketService _ticketService;
     private readonly ISupportAgentService _supportAgentService;
     private readonly ITicketActivityService _ticketActivityService;
+    private readonly ITicketCommunicationService _ticketCommunicationService;
 
-    public TicketsController(ITicketService ticketService, ISupportAgentService supportAgentService, ITicketActivityService ticketActivityService   )
+    public TicketsController(
+        ITicketService ticketService,
+        ISupportAgentService supportAgentService,
+        ITicketActivityService ticketActivityService,
+        ITicketCommunicationService ticketCommunicationService)
     {
         _ticketService = ticketService;
         _supportAgentService = supportAgentService;
         _ticketActivityService = ticketActivityService;
+        _ticketCommunicationService = ticketCommunicationService;
     }
 
 
@@ -243,8 +249,142 @@ public class TicketsController : ControllerBase
             id,
             cancellationToken);
 
+        if (role.Equals("Customer", StringComparison.OrdinalIgnoreCase))
+        {
+            activities = activities
+                .Where(activity => activity.ActivityType is not "InternalNoteAdded" and not "InternalAttachmentAdded")
+                .ToList();
+        }
+
         return Ok(activities);
     }
 
+    [HttpGet("{id:int}/notes")]
+    [Authorize(Roles = "Admin,Customer,SupportAgent")]
+    public async Task<IActionResult> GetTicketNotes(int id, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        var notes = await _ticketCommunicationService.GetNotesAsync(
+            id, userId, role, cancellationToken);
+        return notes is null ? NotFound() : Ok(notes);
+    }
+
+    [HttpPost("{id:int}/notes")]
+    [Authorize(Roles = "Admin,Customer,SupportAgent")]
+    public async Task<IActionResult> AddTicketNote(
+        int id,
+        [FromBody] CreateTicketNoteRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var note = await _ticketCommunicationService.AddNoteAsync(
+                id, userId, role, request.Note, request.Visibility, cancellationToken);
+            return note is null ? NotFound() : Ok(note);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [HttpGet("{id:int}/attachments")]
+    [Authorize(Roles = "Admin,Customer,SupportAgent")]
+    public async Task<IActionResult> GetTicketAttachments(int id, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        var attachments = await _ticketCommunicationService.GetAttachmentsAsync(
+            id, userId, role, cancellationToken);
+        return attachments is null ? NotFound() : Ok(attachments);
+    }
+
+    [HttpPost("{id:int}/attachments")]
+    [Authorize(Roles = "Admin,Customer,SupportAgent")]
+    [RequestSizeLimit(55_000_000)]
+    public async Task<IActionResult> UploadTicketAttachments(
+        int id,
+        [FromForm] List<IFormFile> files,
+        [FromForm] string visibility,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        if (await _ticketService.GetByIdAsync(id, userId, role) is null)
+        {
+            return NotFound();
+        }
+
+        if (files.Count is < 1 or > 5)
+        {
+            return BadRequest(new { message = "Upload between 1 and 5 files at a time." });
+        }
+
+        if (files.Any(file => file.Length is 0 or > 10 * 1024 * 1024))
+        {
+            return BadRequest(new { message = "Each attachment must be between 1 byte and 10 MB." });
+        }
+
+        var uploads = new List<TicketAttachmentUpload>(files.Count);
+        foreach (var file in files)
+        {
+            await using var memory = new MemoryStream();
+            await file.CopyToAsync(memory, cancellationToken);
+            uploads.Add(new TicketAttachmentUpload(
+                file.FileName,
+                file.ContentType,
+                memory.ToArray()));
+        }
+
+        try
+        {
+            var attachments = await _ticketCommunicationService.AddAttachmentsAsync(
+                id, userId, role, visibility, uploads, cancellationToken);
+            return attachments is null ? NotFound() : Ok(attachments);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [HttpGet("{id:int}/attachments/{attachmentId:int}/download")]
+    [Authorize(Roles = "Admin,Customer,SupportAgent")]
+    public async Task<IActionResult> DownloadTicketAttachment(
+        int id, int attachmentId, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        var attachment = await _ticketCommunicationService.GetAttachmentAsync(
+            id, attachmentId, userId, role, cancellationToken);
+        return attachment is null
+            ? NotFound()
+            : File(attachment.Content, attachment.ContentType, attachment.FileName);
+    }
+
+    private bool TryGetCurrentUser(out int userId, out string role)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        return int.TryParse(userIdClaim, out userId) && !string.IsNullOrWhiteSpace(role);
+    }
 
 }

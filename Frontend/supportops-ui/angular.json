@@ -65,7 +65,8 @@
               "buildTarget": "supportops-ui:build:production"
             },
             "development": {
-              "buildTarget": "supportops-ui:build:development"
+              "buildTarget": "supportops-ui:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

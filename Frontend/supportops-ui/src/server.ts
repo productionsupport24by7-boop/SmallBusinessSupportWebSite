@@ -5,12 +5,37 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import * as http from 'node:http';
+import * as https from 'node:https';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+const apiBaseUrl = process.env['API_BASE_URL'];
+
+if (apiBaseUrl) {
+  const apiTarget = new URL(apiBaseUrl);
+  const apiTransport = apiTarget.protocol === 'https:' ? https : http;
+
+  app.use('/api', (req, res, next) => {
+    const proxyRequest = apiTransport.request(
+      new URL(req.originalUrl, apiTarget),
+      {
+        method: req.method,
+        headers: { ...req.headers, host: apiTarget.host },
+      },
+      (proxyResponse) => {
+        res.writeHead(proxyResponse.statusCode ?? 502, proxyResponse.headers);
+        proxyResponse.pipe(res);
+      },
+    );
+
+    proxyRequest.on('error', next);
+    req.pipe(proxyRequest);
+  });
+}
 
 /**
  * Example Express Rest API endpoints can be defined here.

@@ -10,23 +10,28 @@
 /* 2. Global CSS Variables */
 :root {
   /* Brand colors */
-  --primary: #2457d6;
-  --primary-dark: #1946b5;
-  --primary-light: #edf3ff;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #eff6ff;
 
   /* Text colors */
-  --text-primary: #17243a;
+  --text-primary: #172554;
   --text-secondary: #64748b;
   --text-muted: #94a3b8;
 
   /* Background colors */
-  --background: #f4f7fc;
+  --background: #f5f7fb;
   --surface: #ffffff;
   --surface-secondary: #f8fafc;
 
   /* Borders */
-  --border: #e4eaf3;
+  --border: #e2e8f0;
   --border-dark: #cbd5e1;
+
+  --mat-sys-primary: #2563eb;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #dbeafe;
+  --mat-sys-on-primary-container: #1e40af;
 
   /* Status colors */
   --success: #15803d;
@@ -256,7 +261,7 @@ textarea.form-control {
 
 .form-control:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.12);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
 }
 
 .form-control::placeholder {
@@ -430,7 +435,7 @@ textarea.form-control {
 
 /* 12. Focus Accessibility */
 :focus-visible {
-  outline: 3px solid rgba(36, 87, 214, 0.35);
+  outline: 3px solid rgb(37 99 235 / 35%);
   outline-offset: 2px;
 }
 

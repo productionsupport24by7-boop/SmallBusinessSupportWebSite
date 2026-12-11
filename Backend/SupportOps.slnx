@@ -4,4 +4,5 @@
   <Project Path="SupportOps.Domain/SupportOps.Domain.csproj" />
   <Project Path="SupportOps.Infrastructure/SupportOps.Infrastructure.csproj" />
   <Project Path="SupportOps.Shared/SupportOps.Shared.csproj" />
+  <Project Path="SupportOps.Tests/SupportOps.Tests.csproj" />
 </Solution>

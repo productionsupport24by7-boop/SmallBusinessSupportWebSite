@@ -9,11 +9,14 @@ import { AuthService } from '../../../core/services/auth';
 import { Ticket } from '../../../core/models/ticket';
 import { IupdateTicketRequest } from '../../../core/models/iupdate-ticket-request';
 import { TicketActivity } from '../../../core/models/iticket-activity.model';
+import { TicketNote } from '../../../core/models/ticket-note';
+import { TicketAttachment } from '../../../core/models/ticket-attachment';
+import { TicketAIAssistant } from '../ticket-ai-assistant/ticket-ai-assistant';
 
 @Component({
   selector: 'app-ticket-details.component',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, TicketAIAssistant],
   templateUrl: './ticket-details.component.html',
   styleUrls: ['./ticket-details.component.css'],
 })
@@ -34,6 +37,15 @@ export class TicketDetailsComponent implements OnInit {
   activities = signal<TicketActivity[]>([]);
   activityLoading = signal(false);
   activityError = signal('');
+  notes = signal<TicketNote[]>([]);
+  notesLoading = signal(false);
+  attachments = signal<TicketAttachment[]>([]);
+  attachmentsLoading = signal(false);
+  communicationError = signal('');
+  noteSaving = signal(false);
+  uploading = signal(false);
+  selectedFiles = signal<File[]>([]);
+  private fileInput: HTMLInputElement | null = null;
 
   errorMessage = '';
   successMessage = '';
@@ -46,6 +58,15 @@ export class TicketDetailsComponent implements OnInit {
     status: ['Open', Validators.required],
     resolutionDescription: ['', [Validators.maxLength(4000)]],
   });
+  noteForm = this.fb.nonNullable.group({
+    note: ['', [Validators.required, Validators.maxLength(4000)]],
+    visibility: ['Public' as 'Public' | 'Internal', Validators.required],
+  });
+
+  get isStaff(): boolean {
+    const role = this.authService.getRole()?.toLowerCase();
+    return role === 'admin' || role === 'supportagent';
+  }
 
   get canEdit(): boolean {
     const currentTicket = this.ticket();
@@ -129,6 +150,7 @@ export class TicketDetailsComponent implements OnInit {
 
           this.ticket.set(response);
           this.loadTicketActivities(id);
+          this.loadCommunication(id);
 
           console.log('Ticket signal updated:', this.ticket());
         },
@@ -258,6 +280,134 @@ export class TicketDetailsComponent implements OnInit {
         this.activityLoading.set(false);
       },
     });
+  }
+
+  private loadCommunication(ticketId: number): void {
+    this.notesLoading.set(true);
+    this.attachmentsLoading.set(true);
+    this.communicationError.set('');
+
+    this.ticketService.getTicketNotes(ticketId).subscribe({
+      next: (notes) => {
+        this.notes.set(notes);
+        this.notesLoading.set(false);
+      },
+      error: () => {
+        this.communicationError.set('Unable to load ticket notes.');
+        this.notesLoading.set(false);
+      },
+    });
+
+    this.ticketService.getTicketAttachments(ticketId).subscribe({
+      next: (attachments) => {
+        this.attachments.set(attachments);
+        this.attachmentsLoading.set(false);
+      },
+      error: () => {
+        this.communicationError.set('Unable to load ticket attachments.');
+        this.attachmentsLoading.set(false);
+      },
+    });
+  }
+
+  addNote(): void {
+    const currentTicket = this.ticket();
+    if (!currentTicket || this.noteForm.invalid || this.noteSaving()) {
+      this.noteForm.markAllAsTouched();
+      return;
+    }
+
+    this.noteSaving.set(true);
+    this.communicationError.set('');
+    const { note, visibility } = this.noteForm.getRawValue();
+    this.ticketService.addTicketNote(currentTicket.id, note.trim(), visibility)
+      .pipe(finalize(() => this.noteSaving.set(false)))
+      .subscribe({
+        next: (createdNote) => {
+          this.notes.update((current) => [...current, createdNote]);
+          this.noteForm.controls.note.reset();
+          this.loadTicketActivities(currentTicket.id);
+        },
+        error: (error) => {
+          this.communicationError.set(
+            error.error?.message ?? 'Unable to add the ticket note. Please try again.',
+          );
+        },
+      });
+  }
+
+  onFilesSelected(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    this.fileInput = input;
+    const files = Array.from(input.files ?? []);
+    if (files.length > 5) {
+      this.communicationError.set('Select no more than 5 files at a time.');
+      input.value = '';
+      this.selectedFiles.set([]);
+      return;
+    }
+
+    this.communicationError.set('');
+    this.selectedFiles.set(files);
+  }
+
+  onVisibilityChange(event: Event): void {
+    const checkbox = event.currentTarget as HTMLInputElement;
+    this.noteForm.controls.visibility.setValue(checkbox.checked ? 'Internal' : 'Public');
+  }
+
+  uploadFiles(): void {
+    const currentTicket = this.ticket();
+    const files = this.selectedFiles();
+    if (!currentTicket || files.length === 0 || this.uploading()) {
+      return;
+    }
+
+    this.uploading.set(true);
+    this.communicationError.set('');
+    const visibility = this.noteForm.controls.visibility.value;
+    this.ticketService.uploadTicketAttachments(currentTicket.id, files, visibility)
+      .pipe(finalize(() => this.uploading.set(false)))
+      .subscribe({
+        next: (uploaded) => {
+          this.attachments.update((current) => [...current, ...uploaded]);
+          this.selectedFiles.set([]);
+          if (this.fileInput) {
+            this.fileInput.value = '';
+          }
+          this.loadTicketActivities(currentTicket.id);
+        },
+        error: (error) => {
+          this.communicationError.set(
+            error.error?.message ?? 'Unable to upload the selected files. Please try again.',
+          );
+        },
+      });
+  }
+
+  downloadAttachment(attachment: TicketAttachment): void {
+    const currentTicket = this.ticket();
+    if (!currentTicket) return;
+
+    this.ticketService.downloadTicketAttachment(currentTicket.id, attachment.id).subscribe({
+      next: (content) => {
+        const url = URL.createObjectURL(content);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = attachment.fileName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => {
+        this.communicationError.set('Unable to download this attachment.');
+      },
+    });
+  }
+
+  formatFileSize(fileSize: number): string {
+    return fileSize < 1024 * 1024
+      ? `${(fileSize / 1024).toFixed(0)} KB`
+      : `${(fileSize / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   onStatusChange(): void {

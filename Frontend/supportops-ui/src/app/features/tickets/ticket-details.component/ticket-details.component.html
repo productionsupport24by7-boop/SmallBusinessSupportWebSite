@@ -7,13 +7,14 @@
   @if (loading()) {
     <div class="loading">Loading ticket...</div>
   }
-
   @if (errorMessage) {
     <div class="error-message">{{ errorMessage }}</div>
   }
-
   @if (successMessage) {
     <div class="success-message">{{ successMessage }}</div>
+  }
+  @if (communicationError()) {
+    <div class="error-message">{{ communicationError() }}</div>
   }
 
   @if (!loading() && ticket(); as currentTicket) {
@@ -21,58 +22,28 @@
       <div class="ticket-card">
         <div class="ticket-header">
           <div>
-            <div class="ticket-number">
-              {{ currentTicket.ticketNumber }}
-            </div>
+            <div class="ticket-number">{{ currentTicket.ticketNumber }}</div>
             <h3>{{ currentTicket.title }}</h3>
           </div>
-
           <span class="status">{{ currentTicket.status }}</span>
         </div>
 
         <hr />
-
         <div class="ticket-information">
-          <div class="info-item">
-            <label>Category</label>
-            <span>{{ currentTicket.category }}</span>
-          </div>
-
-          <div class="info-item">
-            <label>Priority</label>
-            <span>{{ currentTicket.priority }}</span>
-          </div>
-
-          <div class="info-item">
-            <label>Customer ID</label>
-            <span>{{ currentTicket.customerId }}</span>
-          </div>
-
-          <div class="info-item">
-            <label>Assigned To</label>
-            <span>{{ currentTicket.assignedToUserId ?? 'Unassigned' }}</span>
-          </div>
-
-          <div class="info-item">
-            <label>Created</label>
-            <span>{{ currentTicket.createdOn | date: 'medium' }}</span>
-          </div>
-
+          <div class="info-item"><label>Category</label><span>{{ currentTicket.category }}</span></div>
+          <div class="info-item"><label>Priority</label><span>{{ currentTicket.priority }}</span></div>
+          <div class="info-item"><label>Customer ID</label><span>{{ currentTicket.customerId }}</span></div>
+          <div class="info-item"><label>Assigned To</label><span>{{ currentTicket.assignedToUserId ?? 'Unassigned' }}</span></div>
+          <div class="info-item"><label>Created</label><span>{{ currentTicket.createdOn | date: 'medium' }}</span></div>
           <div class="info-item">
             <label>Last Updated</label>
-            <span>
-              {{
-                currentTicket.updatedOn ? (currentTicket.updatedOn | date: 'medium') : 'Not updated'
-              }}
-            </span>
+            <span>{{ currentTicket.updatedOn ? (currentTicket.updatedOn | date: 'medium') : 'Not updated' }}</span>
           </div>
         </div>
 
         <div class="description-section">
           <h4>Description</h4>
-          <div class="description">
-            {{ currentTicket.description }}
-          </div>
+          <div class="description">{{ currentTicket.description }}</div>
         </div>
 
         @if (currentTicket.resolvedOn) {
@@ -87,7 +58,6 @@
             <p>{{ currentTicket.resolutionDescription }}</p>
           </div>
         }
-
         @if (canEdit) {
           <div class="form-actions">
             <button type="button" class="edit-button" (click)="startEdit()">Edit Ticket</button>
@@ -96,33 +66,29 @@
       </div>
     }
 
+    <app-ticket-ai-assistant
+      [ticketId]="currentTicket.id"
+      [ticketNumber]="currentTicket.ticketNumber"
+    />
+
     @if (editing()) {
       <div class="ticket-card edit-card">
         <h3>Edit Ticket — {{ currentTicket.ticketNumber }}</h3>
-
         <form [formGroup]="editForm" (ngSubmit)="saveChanges()">
           <div class="form-group">
             <label for="title">Title</label>
             <input id="title" type="text" formControlName="title" />
-
             @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
-              <small class="validation-error">
-                Title is required and must not exceed 200 characters.
-              </small>
+              <small class="validation-error">Title is required and must not exceed 200 characters.</small>
             }
           </div>
-
           <div class="form-group">
             <label for="description">Description</label>
-            <textarea id="description" rows="5" formControlName="description"> </textarea>
-
+            <textarea id="description" rows="5" formControlName="description"></textarea>
             @if (editForm.controls.description.touched && editForm.controls.description.invalid) {
-              <small class="validation-error">
-                Description is required and must not exceed 5000 characters.
-              </small>
+              <small class="validation-error">Description is required and must not exceed 5000 characters.</small>
             }
           </div>
-
           <div class="form-group">
             <label for="priority">Priority</label>
             <select id="priority" formControlName="priority">
@@ -132,7 +98,6 @@
               <option value="Critical">Critical</option>
             </select>
           </div>
-
           <div class="form-group">
             <label for="category">Category</label>
             <select id="category" formControlName="category">
@@ -144,11 +109,7 @@
               <option value="Infrastructure">Infrastructure</option>
             </select>
           </div>
-
-          @if (
-            authService.getRole()?.toLowerCase() === 'admin' ||
-            authService.getRole()?.toLowerCase() === 'supportagent'
-          ) {
+          @if (isStaff) {
             <div class="form-group">
               <label for="status">Status</label>
               <select id="status" formControlName="status" (change)="onStatusChange()">
@@ -160,104 +121,159 @@
               </select>
             </div>
           }
-
-          @if (
-            authService.getRole()?.toLowerCase() === 'admin' ||
-            (authService.getRole()?.toLowerCase() === 'supportagent' &&
-              editForm.controls.status.value === 'Resolved')
-          ) {
+          @if (authService.getRole()?.toLowerCase() === 'admin' ||
+               (authService.getRole()?.toLowerCase() === 'supportagent' &&
+                editForm.controls.status.value === 'Resolved')) {
             <div class="form-group">
-              <label for="resolutionDescription">
-                Resolution Details <span class="required">*</span>
-              </label>
-
+              <label for="resolutionDescription">Resolution Details <span class="required">*</span></label>
               <textarea
                 id="resolutionDescription"
                 rows="5"
                 formControlName="resolutionDescription"
                 placeholder="Describe the root cause, solution implemented, and verification performed..."
               ></textarea>
-
-              @if (
-                editForm.controls.resolutionDescription.touched &&
-                editForm.controls.resolutionDescription.hasError('required')
-              ) {
-                <small class="validation-error">
-                  Resolution details are required when resolving a ticket.
-                </small>
+              @if (editForm.controls.resolutionDescription.touched &&
+                   editForm.controls.resolutionDescription.hasError('required')) {
+                <small class="validation-error">Resolution details are required when resolving a ticket.</small>
               }
-
               @if (editForm.controls.resolutionDescription.hasError('maxlength')) {
-                <small class="validation-error">
-                  Resolution details cannot exceed 4000 characters.
-                </small>
+                <small class="validation-error">Resolution details cannot exceed 4000 characters.</small>
               }
             </div>
           }
-
           <div class="form-actions">
             <button type="submit" class="save-button" [disabled]="saving()">
               {{ saving() ? 'Saving...' : 'Save Changes' }}
             </button>
-
-            <button
-              type="button"
-              class="cancel-button"
-              (click)="cancelEdit()"
-              [disabled]="saving()"
-            >
-              Cancel
-            </button>
+            <button type="button" class="cancel-button" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
           </div>
         </form>
       </div>
-      <section class="activity-section">
-        <h2>Ticket Activity</h2>
-
-        @if (activityLoading()) {
-          <p>Loading activity history...</p>
-        } @else if (activityError()) {
-          <p class="error-message">{{ activityError() }}</p>
-        } @else if (activities().length === 0) {
-          <p>No activity history available.</p>
-        } @else {
-          <div class="activity-timeline">
-            @for (activity of activities(); track activity.id) {
-              <div class="activity-item">
-                <div class="activity-marker"></div>
-
-                <div class="activity-content">
-                  <h4>
-                    {{ activity.activityType }}
-                    @if (activity.fieldName) {
-                      - {{ activity.fieldName }}
-                    }
-                  </h4>
-
-                  <div class="activity-meta">
-                    <strong>{{ activity.changedByName }}</strong>
-                    <span>
-                      {{ activity.createdOn | date: 'medium' }}
-                    </span>
-                  </div>
-
-                  @if (activity.oldValue !== null || activity.newValue !== null) {
-                    <p class="activity-change">
-                      <span>{{ activity.oldValue ?? 'None' }}</span>
-                      →
-                      <span>{{ activity.newValue ?? 'None' }}</span>
-                    </p>
-                  }
-
-                  @if (activity.comment) {
-                    <p>{{ activity.comment }}</p>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </section>
     }
+
+    <section class="communication-section">
+      <h2>Ticket Notes</h2>
+      @if (notesLoading()) {
+        <p>Loading ticket notes...</p>
+      } @else if (notes().length === 0) {
+        <p class="empty-state">No notes yet. Add an update to keep everyone informed.</p>
+      } @else {
+        <div class="note-list">
+          @for (note of notes(); track note.id) {
+            <article class="note-item" [class.internal-note]="note.visibility === 'Internal'">
+              <div class="note-heading">
+                <span class="visibility-badge">{{ note.visibility === 'Internal' ? 'Staff only' : 'Public note' }}</span>
+                <span>{{ note.createdByName }} · {{ note.createdOn | date: 'medium' }}</span>
+              </div>
+              <p>{{ note.note }}</p>
+            </article>
+          }
+        </div>
+      }
+
+      <form class="note-form" [formGroup]="noteForm" (ngSubmit)="addNote()">
+        <label for="ticket-note">Add an update</label>
+        <textarea id="ticket-note" rows="4" formControlName="note" placeholder="Write a progress update..."></textarea>
+        @if (noteForm.controls.note.touched && noteForm.controls.note.invalid) {
+          <small class="validation-error">Enter a note of up to 4000 characters.</small>
+        }
+        <div class="communication-actions">
+          @if (isStaff) {
+            <label class="visibility-choice">
+              <input
+                type="checkbox"
+                [checked]="noteForm.controls.visibility.value === 'Internal'"
+                (change)="onVisibilityChange($event)" />
+              Staff-only internal note
+            </label>
+          }
+          <button type="submit" class="save-button" [disabled]="noteSaving()">
+            {{ noteSaving() ? 'Posting...' : 'Post note' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="communication-section">
+      <h2>Attachments</h2>
+      @if (attachmentsLoading()) {
+        <p>Loading attachments...</p>
+      } @else if (attachments().length === 0) {
+        <p class="empty-state">No attachments have been uploaded.</p>
+      } @else {
+        <div class="attachment-list">
+          @for (attachment of attachments(); track attachment.id) {
+            <button type="button" class="attachment-item" (click)="downloadAttachment(attachment)">
+              <span>
+                <strong>{{ attachment.fileName }}</strong>
+                <small>{{ attachment.contentType }} · {{ formatFileSize(attachment.fileSize) }}</small>
+              </span>
+              <span class="visibility-badge">{{ attachment.visibility === 'Internal' ? 'Staff only' : 'Download' }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      <div class="upload-form">
+        <label for="ticket-files">Add attachment(s)</label>
+        <input
+          id="ticket-files"
+          type="file"
+          multiple
+          accept=".jpg,.jpeg,.png,.pdf,.docx,.xlsx,.txt,.csv"
+          (change)="onFilesSelected($event)"
+        />
+        <small>JPG, PNG, PDF, DOCX, XLSX, TXT, or CSV. Maximum 10 MB per file and 5 files per upload.</small>
+        @if (selectedFiles().length > 0) {
+          <p>{{ selectedFiles().length }} file(s) selected</p>
+        }
+        <div class="communication-actions">
+          @if (isStaff) {
+            <span class="visibility-hint">
+              Upload visibility: {{ noteForm.controls.visibility.value === 'Internal' ? 'Staff only' : 'Public' }}
+            </span>
+          }
+          <button type="button" class="save-button" (click)="uploadFiles()"
+            [disabled]="uploading() || selectedFiles().length === 0">
+            {{ uploading() ? 'Uploading...' : 'Upload files' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="activity-section">
+      <h2>Ticket Activity</h2>
+      @if (activityLoading()) {
+        <p>Loading activity history...</p>
+      } @else if (activityError()) {
+        <p class="error-message">{{ activityError() }}</p>
+      } @else if (activities().length === 0) {
+        <p>No activity history available.</p>
+      } @else {
+        <div class="activity-timeline">
+          @for (activity of activities(); track activity.id) {
+            <div class="activity-item">
+              <div class="activity-marker"></div>
+              <div class="activity-content">
+                <h4>
+                  {{ activity.activityType }}
+                  @if (activity.fieldName) { - {{ activity.fieldName }} }
+                </h4>
+                <div class="activity-meta">
+                  <strong>{{ activity.changedByName }}</strong>
+                  <span>{{ activity.createdOn | date: 'medium' }}</span>
+                </div>
+                @if (activity.oldValue !== null || activity.newValue !== null) {
+                  <p class="activity-change">
+                    <span>{{ activity.oldValue ?? 'None' }}</span> → <span>{{ activity.newValue ?? 'None' }}</span>
+                  </p>
+                }
+                @if (activity.comment) { <p>{{ activity.comment }}</p> }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
   }
 </div>

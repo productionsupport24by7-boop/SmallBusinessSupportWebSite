@@ -2,23 +2,31 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Ticket } from '../models/ticket';
-import { environment } from '../../../environments/environment';
 import { CreateTicketRequest } from '../models/icreate-ticket-request';
 import { IupdateTicketRequest } from '../models/iupdate-ticket-request';
 import { SupportAgent } from '../models/isupport-agent';
 import { TicketActivity } from '../models/iticket-activity.model';
+import { TicketNote } from '../models/ticket-note';
+import { TicketAttachment } from '../models/ticket-attachment';
+import { AIAgentResponse } from '../models/ai-agent-response';
+import { API_BASE_URL } from './api-base-url';
 
 @Injectable({
   providedIn: 'root',
 })
 export class TicketService {
   private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL);
 
-  private readonly apiUrl = `${environment.apiUrl}/api/tickets`;
-  private readonly usersApiUrl = `${environment.apiUrl}/api/users`;
+  private readonly apiUrl = `${this.apiBaseUrl}/api/tickets`;
+  private readonly usersApiUrl = `${this.apiBaseUrl}/api/users`;
 
   getMyTickets(): Observable<Ticket[]> {
     return this.http.get<Ticket[]>(`${this.apiUrl}/my`);
+  }
+
+  askTicketAgent(message: string): Observable<AIAgentResponse> {
+    return this.http.post<AIAgentResponse>(`${this.apiBaseUrl}/api/ai/agent`, { message });
   }
 
   getTicket(id: number): Observable<Ticket> {
@@ -42,5 +50,39 @@ export class TicketService {
   }
   getTicketActivities(ticketId: number): Observable<TicketActivity[]> {
     return this.http.get<TicketActivity[]>(`${this.apiUrl}/${ticketId}/activities`);
+  }
+
+  getTicketNotes(ticketId: number): Observable<TicketNote[]> {
+    return this.http.get<TicketNote[]>(`${this.apiUrl}/${ticketId}/notes`);
+  }
+
+  addTicketNote(
+    ticketId: number,
+    note: string,
+    visibility: 'Public' | 'Internal',
+  ): Observable<TicketNote> {
+    return this.http.post<TicketNote>(`${this.apiUrl}/${ticketId}/notes`, { note, visibility });
+  }
+
+  getTicketAttachments(ticketId: number): Observable<TicketAttachment[]> {
+    return this.http.get<TicketAttachment[]>(`${this.apiUrl}/${ticketId}/attachments`);
+  }
+
+  uploadTicketAttachments(
+    ticketId: number,
+    files: File[],
+    visibility: 'Public' | 'Internal',
+  ): Observable<TicketAttachment[]> {
+    const formData = new FormData();
+    formData.append('visibility', visibility);
+    files.forEach((file) => formData.append('files', file, file.name));
+    return this.http.post<TicketAttachment[]>(`${this.apiUrl}/${ticketId}/attachments`, formData);
+  }
+
+  downloadTicketAttachment(ticketId: number, attachmentId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.apiUrl}/${ticketId}/attachments/${attachmentId}/download`,
+      { responseType: 'blob' },
+    );
   }
 }

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SupportOps.Infrastructure.Identity;
+using SupportOps.Domain.Entities;
 
 namespace SupportOps.Infrastructure.Data;
 
@@ -55,6 +56,164 @@ public static class DbSeeder
             "jane.smith@supportops.com",
             "SupportAgent@123",
             "SupportAgent");
+
+        await SeedDefaultSitePagesAsync(context);
+    }
+
+    private static async Task SeedDefaultSitePagesAsync(SupportOpsDbContext context)
+    {
+        var existingSlugs = await context.SitePages
+            .Select(page => page.Slug)
+            .ToHashSetAsync();
+
+        var pages = new[]
+        {
+            new SitePage
+            {
+                Slug = "home",
+                Title = "Reliable IT support for your business",
+                Subtitle = "Production support and technology operations for small and medium-sized businesses.",
+                Body = "Get practical help with application incidents, database performance, cloud infrastructure, and everyday technology operations.",
+                ActionLabel = "Request a consultation",
+                ActionUrl = "/contact",
+                IsPublished = true,
+                SortOrder = 0,
+                Sections =
+                [
+                    new SitePageSection
+                    {
+                        Heading = "Incident support",
+                        Body = "Get a clear path from issue report through investigation, communication, and resolution.",
+                        Icon = "support_agent",
+                        BulletPoints = "Application troubleshooting\nIncident coordination\nRoot cause follow-up",
+                        IsPublished = true,
+                        SortOrder = 0
+                    },
+                    new SitePageSection
+                    {
+                        Heading = "Database and cloud operations",
+                        Body = "Improve the reliability and day-to-day operation of the systems your business depends on.",
+                        Icon = "cloud",
+                        BulletPoints = "SQL Server support\nCloud operations\nDeployment assistance",
+                        IsPublished = true,
+                        SortOrder = 1
+                    }
+                ]
+            },
+            new SitePage
+            {
+                Slug = "about",
+                Title = "Practical technology support, built around your business",
+                Subtitle = "Clear communication, thoughtful troubleshooting, and support focused on business needs.",
+                Body = "We help small and medium-sized businesses maintain reliable applications and infrastructure. Our approach is to understand the impact, explain the options, and work with your team on a practical next step.",
+                IsPublished = true,
+                SortOrder = 10,
+                Sections =
+                [
+                    new SitePageSection
+                    {
+                        Heading = "Understand the impact",
+                        Body = "We start by clarifying who and what is affected so the response is focused on the business need.",
+                        IsPublished = true,
+                        SortOrder = 0
+                    },
+                    new SitePageSection
+                    {
+                        Heading = "Communicate clearly",
+                        Body = "We keep technical findings and recommended actions understandable to both technical and business stakeholders.",
+                        IsPublished = true,
+                        SortOrder = 1
+                    }
+                ]
+            },
+            new SitePage
+            {
+                Slug = "services",
+                Title = "Our services",
+                Subtitle = "Reliable IT operations for small and medium-sized businesses.",
+                Body = "Choose focused support for the applications, databases, and infrastructure that keep your business running.",
+                ActionLabel = "Discuss your needs",
+                ActionUrl = "/contact",
+                IsPublished = true,
+                SortOrder = 20,
+                Sections =
+                [
+                    new SitePageSection
+                    {
+                        Heading = "Production Support",
+                        Body = "Application and production incident investigation, communication, and follow-up.",
+                        Icon = "support_agent",
+                        BulletPoints = "Incident management\nRoot cause analysis\nApplication monitoring\nSLA reporting",
+                        ActionLabel = "Ask about production support",
+                        ActionUrl = "/contact",
+                        IsPublished = true,
+                        SortOrder = 0
+                    },
+                    new SitePageSection
+                    {
+                        Heading = "SQL Server",
+                        Body = "Practical help diagnosing database reliability and performance issues.",
+                        Icon = "storage",
+                        BulletPoints = "Performance tuning\nDeadlock analysis\nIndex review\nBackup and recovery planning",
+                        ActionLabel = "Ask about SQL Server support",
+                        ActionUrl = "/contact",
+                        IsPublished = true,
+                        SortOrder = 1
+                    },
+                    new SitePageSection
+                    {
+                        Heading = "Cloud and Azure",
+                        Body = "Operational support for cloud-hosted applications and infrastructure.",
+                        Icon = "cloud",
+                        BulletPoints = "Azure App Service\nAzure SQL\nApplication Insights\nAzure Monitor",
+                        ActionLabel = "Ask about cloud support",
+                        ActionUrl = "/contact",
+                        IsPublished = true,
+                        SortOrder = 2
+                    },
+                    new SitePageSection
+                    {
+                        Heading = "DevOps",
+                        Body = "Support for safer, more repeatable software delivery and release operations.",
+                        Icon = "settings",
+                        BulletPoints = "CI/CD pipelines\nDeployment automation\nRelease support\nOperational handover",
+                        ActionLabel = "Ask about DevOps",
+                        ActionUrl = "/contact",
+                        IsPublished = true,
+                        SortOrder = 3
+                    }
+                ]
+            },
+            new SitePage
+            {
+                Slug = "contact",
+                Title = "Talk with our support team",
+                Subtitle = "Tell us about your systems, challenges, and support needs.",
+                Body = "Share a few details using the form and we will follow up using your preferred contact information.",
+                IsPublished = true,
+                SortOrder = 30,
+                Sections =
+                [
+                    new SitePageSection
+                    {
+                        Heading = "Helpful details to include",
+                        Body = "A little context helps us understand your request.",
+                        BulletPoints = "The application or service involved\nThe impact and urgency\nAny relevant error message or recent change",
+                        IsPublished = true,
+                        SortOrder = 0
+                    }
+                ]
+            }
+        };
+
+        var newPages = pages.Where(page => !existingSlugs.Contains(page.Slug)).ToArray();
+        if (newPages.Length == 0)
+        {
+            return;
+        }
+
+        context.SitePages.AddRange(newPages);
+        await context.SaveChangesAsync();
     }
 
     private static async Task CreateUserAsync(

@@ -9,11 +9,16 @@ public class TicketService : ITicketService
 {
     private readonly ITicketRepository _ticketRepository;
     private readonly ITicketActivityService _ticketActivityService;
+    private readonly ITicketCommunicationService _ticketCommunicationService;
 
-    public TicketService(ITicketRepository repository, ITicketActivityService ticketActivityService)
+    public TicketService(
+        ITicketRepository repository,
+        ITicketActivityService ticketActivityService,
+        ITicketCommunicationService ticketCommunicationService)
     {
         _ticketRepository = repository;
         _ticketActivityService = ticketActivityService;
+        _ticketCommunicationService = ticketCommunicationService;
     }
 
     public async Task<TicketResponse> CreateAsync(
@@ -41,6 +46,8 @@ public class TicketService : ITicketService
     activityType: "Created",
     changedByUserId: customerId,
     comment: "Ticket created.");
+        await _ticketCommunicationService.QueueTicketEventAsync(
+            ticket.Id, "Ticket created", request.Title);
 
         return MapToResponse(ticket);
     }
@@ -379,6 +386,9 @@ public class TicketService : ITicketService
                 newValue: change.NewValue);
         }
 
+        await _ticketCommunicationService.QueueTicketEventAsync(
+            ticket.Id, "Ticket updated", "Ticket details or status were updated.");
+
         return true;
     }
 
@@ -510,6 +520,9 @@ public class TicketService : ITicketService
             oldValue: oldAgentId?.ToString(),
             newValue: agentId.ToString(),
             comment: "Ticket assigned or reassigned.");
+
+        await _ticketCommunicationService.QueueTicketEventAsync(
+            ticket.Id, "Ticket assignment updated", "The ticket assignment was updated.");
 
         return true;
     }

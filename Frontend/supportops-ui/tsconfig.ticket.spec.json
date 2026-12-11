@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/ticket-spec",
+    "rootDir": "./src",
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "src/app/features/tickets/ticket-list/ticket-list.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

@@ -32,6 +32,15 @@ Console.WriteLine(
 
 //add services to builder like controllers,dbcontext swagger, dependency injection and CORS configuration
 builder.Services.AddInfrastructure(builder.Configuration);
+var ticketAttachmentPath = builder.Configuration["TicketAttachments:LocalPath"];
+builder.Services.AddScoped<ITicketAttachmentStorage>(_ =>
+    new LocalTicketAttachmentStorage(
+        string.IsNullOrWhiteSpace(ticketAttachmentPath)
+            ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "TicketAttachments")
+            : Path.IsPathRooted(ticketAttachmentPath)
+                ? ticketAttachmentPath
+                : Path.Combine(builder.Environment.ContentRootPath, ticketAttachmentPath),
+        builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")));
 builder.Services.AddControllers();
 
 builder.Services.AddSwaggerConfiguration();
@@ -91,7 +100,6 @@ builder.Services.AddHttpClient<IAIService, OllamaAIService>();
 builder.Services.AddHttpClient<IAIAgentOrchestrator, SupportOpsAIAgentService>();
 
 builder.Services.Configure<EmailOutboxOptions>( builder.Configuration.GetSection(  EmailOutboxOptions.SectionName));
-builder.Services.AddHostedService<EmailOutboxBackgroundService>();
 
 
 var jwtSettings = builder.Configuration
@@ -163,26 +171,24 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast");
 
-//this will seed the database with initial data if it is empty
-//add application user roles and a default admin user
-using (var scope = app.Services.CreateScope())
+if (!app.Environment.IsEnvironment("Testing"))
 {
+    // This will seed the database with initial data if it is empty.
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<SupportOpsDbContext>();
 
-    //changes after adding asp.net identity and authentication
-    //await DbSeeder.SeedAsync(db);
     var userManager = scope.ServiceProvider
-    .GetRequiredService<UserManager<ApplicationUser>>();
+        .GetRequiredService<UserManager<ApplicationUser>>();
 
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole<int>>>();
 
     await DbSeeder.SeedAsync(db, userManager, roleManager);
-
-
 }
 
 await app.RunAsync();
+
+public partial class Program { }
 
 namespace SupportOps.API.Models
 {

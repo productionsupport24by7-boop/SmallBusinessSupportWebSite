@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { ContactRequest } from '../models/contact-request';
-import { environment } from '../../../environments/environment';
 import { ContactResponse } from '../models/contact-response';
+import { API_BASE_URL } from './api-base-url';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +13,7 @@ export class ContactService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = `${environment.apiUrl}/api/contact`;
+  private apiUrl = `${inject(API_BASE_URL)}/api/contact`;
 
   create(request: ContactRequest): Observable<any> {
 

@@ -7,6 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:ticket-queue": "ng test --watch=false --ts-config tsconfig.ticket.spec.json --include src/app/features/tickets/ticket-list/ticket-list.spec.ts",
+    "test:site-content": "ng test --watch=false --ts-config tsconfig.site-content.spec.json --include src/app/core/services/site-content.service.spec.ts",
     "serve:ssr:supportops-ui": "node dist/supportops-ui/server/server.mjs"
   },
   "private": true,

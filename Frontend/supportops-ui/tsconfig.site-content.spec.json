@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/site-content-spec",
+    "rootDir": "./src",
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "src/app/core/services/site-content.service.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

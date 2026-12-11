@@ -510,3 +510,153 @@
 .form-group textarea {
   min-height: 110px;
 }
+
+.communication-section {
+  margin-top: 24px;
+  padding: 26px 28px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.communication-section h2 {
+  margin: 0 0 20px;
+  color: #172554;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.note-list,
+.attachment-list {
+  display: grid;
+  gap: 12px;
+}
+
+.note-item {
+  padding: 16px;
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+  background: #f8fbff;
+}
+
+.note-item.internal-note {
+  border-color: #fed7aa;
+  background: #fffaf5;
+}
+
+.note-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.note-item p {
+  margin: 12px 0 0;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.visibility-badge {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.internal-note .visibility-badge,
+.note-item.internal-note .visibility-badge {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.note-form,
+.upload-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.note-form > label,
+.upload-form > label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.note-form textarea,
+.upload-form input[type='file'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+}
+
+.note-form textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.communication-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachment-item > span:first-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.attachment-item strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.attachment-item small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .communication-section {
+    padding: 16px;
+  }
+
+  .attachment-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

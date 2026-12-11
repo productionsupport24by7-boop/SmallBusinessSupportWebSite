@@ -1,0 +1,155 @@
+<main class="cms">
+  <header class="cms-header">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Website content</h1>
+      <p>Manage published pages and their content sections.</p>
+    </div>
+    <button mat-raised-button color="primary" type="button" (click)="startNewPage()">
+      Add page
+    </button>
+  </header>
+
+  @if (errorMessage) {
+    <p class="message error" role="alert">{{ errorMessage }}</p>
+  }
+  @if (successMessage) {
+    <p class="message success" role="status">{{ successMessage }}</p>
+  }
+
+  <div class="cms-layout">
+    <aside class="page-list" aria-label="Pages">
+      <h2>Pages</h2>
+      @if (loading) {
+        <p>Loading pages...</p>
+      } @else if (pages.length === 0) {
+        <p>No pages found.</p>
+      } @else {
+        @for (page of pages; track page.id) {
+          <button
+            class="page-item"
+            [class.selected]="selectedPageId === page.id"
+            type="button"
+            (click)="selectPage(page)">
+            <span>{{ page.title }}</span>
+            <small>
+              /{{ page.slug }} · {{ page.isPublished ? 'Published' : 'Draft' }}
+            </small>
+          </button>
+        }
+      }
+    </aside>
+
+    <form class="editor" [formGroup]="form" (ngSubmit)="savePage()">
+      <h2>{{ selectedPageId === null ? 'Create page' : 'Edit page' }}</h2>
+      @if (form.invalid && form.touched) {
+        <p class="message error" role="status">Check the required fields and length limits before saving.</p>
+      }
+
+      <div class="field-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>URL slug</mat-label>
+          <input matInput formControlName="slug" [readOnly]="isBuiltInPage">
+          <mat-hint>Lowercase letters, numbers, and hyphens.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Display order</mat-label>
+          <input matInput type="number" formControlName="sortOrder">
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Page title</mat-label>
+        <input matInput formControlName="title">
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Subtitle</mat-label>
+        <input matInput formControlName="subtitle">
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Introduction</mat-label>
+        <textarea matInput rows="4" formControlName="body"></textarea>
+      </mat-form-field>
+
+      <div class="field-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Button label (optional)</mat-label>
+          <input matInput formControlName="actionLabel">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Button URL (optional)</mat-label>
+          <input matInput formControlName="actionUrl">
+        </mat-form-field>
+      </div>
+
+      <mat-checkbox formControlName="isPublished">Published</mat-checkbox>
+
+      <div class="sections-header">
+        <div>
+          <h3>Content sections</h3>
+          <p>Use one feature per line. Sections can be drafted independently.</p>
+        </div>
+        <button mat-stroked-button type="button" (click)="addSection()">Add section</button>
+      </div>
+
+      <div formArrayName="sections" class="section-list">
+        @for (section of sections.controls; track $index; let index = $index) {
+          <section class="section-editor" [formGroupName]="index">
+            <div class="section-title">
+              <h4>Section {{ index + 1 }}</h4>
+              <button mat-button color="warn" type="button" (click)="removeSection(index)">
+                Remove
+              </button>
+            </div>
+            <div class="field-grid">
+              <mat-form-field appearance="outline">
+                <mat-label>Heading</mat-label>
+                <input matInput formControlName="heading">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Material icon name</mat-label>
+                <input matInput formControlName="icon">
+              </mat-form-field>
+            </div>
+            <mat-form-field appearance="outline">
+              <mat-label>Section text</mat-label>
+              <textarea matInput rows="3" formControlName="body"></textarea>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Features</mat-label>
+              <textarea matInput rows="3" formControlName="features"></textarea>
+            </mat-form-field>
+            <div class="field-grid">
+              <mat-form-field appearance="outline">
+                <mat-label>Button label (optional)</mat-label>
+                <input matInput formControlName="actionLabel">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Button URL (optional)</mat-label>
+                <input matInput formControlName="actionUrl">
+              </mat-form-field>
+            </div>
+            <div class="field-grid">
+              <mat-checkbox formControlName="isPublished">Section published</mat-checkbox>
+              <mat-form-field appearance="outline">
+                <mat-label>Section order</mat-label>
+                <input matInput type="number" formControlName="sortOrder">
+              </mat-form-field>
+            </div>
+          </section>
+        }
+      </div>
+
+      <footer class="form-actions">
+        @if (selectedPageId !== null && !isBuiltInPage) {
+          <button mat-stroked-button color="warn" type="button" [disabled]="saving" (click)="deletePage()">
+            Delete page
+          </button>
+        }
+        <button mat-raised-button color="primary" type="submit" [disabled]="saving">
+          {{ saving ? 'Saving...' : 'Save page' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</main>

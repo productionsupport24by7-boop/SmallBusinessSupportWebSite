@@ -1,0 +1,13 @@
+:host {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+router-outlet + * {
+  flex: 1 0 auto;
+}
+
+app-footer {
+  margin-top: auto;
+}

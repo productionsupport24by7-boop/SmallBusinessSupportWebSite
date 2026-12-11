@@ -1,0 +1,38 @@
+<section class="ai-assistant" aria-labelledby="ticket-ai-heading">
+  <div class="ai-heading">
+    <div>
+      <h3 id="ticket-ai-heading">SupportOps AI assistant</h3>
+      <p>Ask for a summary or troubleshooting suggestions. The assistant can read this ticket but cannot change it.</p>
+    </div>
+    <span class="ai-badge">Read only</span>
+  </div>
+
+  <label for="ticket-ai-question">Question</label>
+  <textarea
+    id="ticket-ai-question"
+    rows="3"
+    maxlength="2000"
+    [value]="question()"
+    (input)="onQuestionInput($event)"
+    placeholder="Summarize the issue and suggest safe next troubleshooting steps."
+  ></textarea>
+
+  @if (error()) {
+    <p class="ai-error" role="alert">{{ error() }}</p>
+  }
+
+  <button type="button" class="ai-button" (click)="ask()" [disabled]="loading()">
+    {{ loading() ? 'Analyzing ticket...' : 'Ask AI' }}
+  </button>
+
+  @if (answer()) {
+    <div class="ai-answer" aria-live="polite">
+      <h4>AI suggestion</h4>
+      <p>{{ answer() }}</p>
+      @if (toolsExecuted().length > 0) {
+        <small>Ticket details were retrieved with permission checks.</small>
+      }
+      <p class="ai-disclaimer">Review suggestions before acting; AI output may be incomplete or incorrect.</p>
+    </div>
+  }
+</section>

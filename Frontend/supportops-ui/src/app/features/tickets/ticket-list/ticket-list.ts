@@ -32,6 +32,11 @@ export class TicketList implements OnInit {
   errorMessage = '';
   assignmentError = '';
   assignmentSuccess = '';
+  searchTerm = '';
+  statusFilter = 'All';
+  priorityFilter = 'All';
+  categoryFilter = 'All';
+  assignmentFilter = 'All';
 
   get hasTickets(): boolean {
     return this.tickets.length > 0;
@@ -41,12 +46,97 @@ export class TicketList implements OnInit {
     return !this.loading() && !this.errorMessage && !this.hasTickets;
   }
 
+  get filteredTickets(): Ticket[] {
+    const query = this.searchTerm.trim().toLocaleLowerCase();
+
+    return this.tickets.filter((ticket) => {
+      const matchesSearch =
+        !query ||
+        [ticket.ticketNumber, ticket.title, ticket.description, ticket.category].some((value) =>
+          value.toLocaleLowerCase().includes(query),
+        );
+      const matchesStatus =
+        this.statusFilter === 'All' ||
+        ticket.status.toLocaleLowerCase() === this.statusFilter.toLocaleLowerCase();
+      const matchesPriority =
+        this.priorityFilter === 'All' ||
+        ticket.priority.toLocaleLowerCase() === this.priorityFilter.toLocaleLowerCase();
+      const matchesCategory =
+        this.categoryFilter === 'All' ||
+        ticket.category.toLocaleLowerCase() === this.categoryFilter.toLocaleLowerCase();
+      const matchesAssignment =
+        this.assignmentFilter === 'All' ||
+        (this.assignmentFilter === 'Unassigned' && !ticket.assignedToUserId) ||
+        (this.assignmentFilter === 'Assigned' && !!ticket.assignedToUserId);
+
+      return (
+        matchesSearch && matchesStatus && matchesPriority && matchesCategory && matchesAssignment
+      );
+    });
+  }
+
+  get ticketCounts(): {
+    open: number;
+    inProgress: number;
+    pending: number;
+    critical: number;
+    unassigned: number;
+  } {
+    return {
+      open: this.countTickets('status', 'Open'),
+      inProgress: this.countTickets('status', 'In Progress'),
+      pending: this.countTickets('status', 'Pending'),
+      critical: this.countTickets('priority', 'Critical'),
+      unassigned: this.tickets.filter((ticket) => !ticket.assignedToUserId).length,
+    };
+  }
+
   get isAdmin(): boolean {
     return this.authService.getRole()?.toLowerCase() === 'admin';
   }
   get isAdminOrSupportAgent(): boolean {
     const role = this.authService.getRole()?.toLowerCase();
     return role === 'admin' || role === 'supportagent';
+  }
+
+  setStatusFilter(status: string): void {
+    this.statusFilter = this.statusFilter === status ? 'All' : status;
+  }
+
+  resetFilters(): void {
+    this.searchTerm = '';
+    this.statusFilter = 'All';
+    this.priorityFilter = 'All';
+    this.categoryFilter = 'All';
+    this.assignmentFilter = 'All';
+  }
+
+  onSearchChange(event: Event): void {
+    this.searchTerm = (event.currentTarget as HTMLInputElement).value;
+  }
+
+  onFilterChange(filter: 'status' | 'priority' | 'category' | 'assignment', event: Event): void {
+    const value = (event.currentTarget as HTMLSelectElement).value;
+    switch (filter) {
+      case 'status':
+        this.statusFilter = value;
+        break;
+      case 'priority':
+        this.priorityFilter = value;
+        break;
+      case 'category':
+        this.categoryFilter = value;
+        break;
+      case 'assignment':
+        this.assignmentFilter = value;
+        break;
+    }
+  }
+
+  private countTickets(field: 'status' | 'priority', value: string): number {
+    return this.tickets.filter(
+      (ticket) => ticket[field].toLocaleLowerCase() === value.toLocaleLowerCase(),
+    ).length;
   }
 
   ngOnInit(): void {

@@ -3,17 +3,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--background);
   padding: 20px;
 }
 
 .login-card {
   width: 100%;
   max-width: 420px;
-  background: white;
+  background: var(--surface);
   padding: 40px;
   border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
 }
 
 .login-header {
@@ -28,7 +29,7 @@
 
 .login-header p {
   margin-top: 8px;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .form-group {
@@ -45,14 +46,14 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-dark);
   border-radius: 6px;
   font-size: 15px;
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #1976d2;
+  border-color: var(--primary);
 }
 
 button {
@@ -60,7 +61,7 @@ button {
   padding: 13px;
   border: none;
   border-radius: 6px;
-  background: #1976d2;
+  background: var(--primary);
   color: white;
   font-size: 16px;
   cursor: pointer;
@@ -75,17 +76,17 @@ button:disabled {
   margin-bottom: 15px;
   padding: 10px;
   border-radius: 6px;
-  background: #ffebee;
-  color: #c62828;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .register-link {
   margin-top: 22px;
   text-align: center;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .register-link a {
-  color: #1976d2;
+  color: var(--primary);
   font-weight: 600;
   text-decoration: none;
 }

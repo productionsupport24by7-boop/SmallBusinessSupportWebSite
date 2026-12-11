@@ -6,6 +6,7 @@
 # .NET
 **/bin/
 **/obj/
+**/App_Data/TicketAttachments/
 
 # Angular
 **/node_modules/

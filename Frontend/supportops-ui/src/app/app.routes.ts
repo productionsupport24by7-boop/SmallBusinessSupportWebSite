@@ -1,8 +1,5 @@
 import { Routes } from '@angular/router';
 
-import { Home } from './features/home/home';
-import { Services } from './features/services/services';
-import { About } from './features/about/about';
 import { Contact } from './features/contact/contact';
 import { Dashboard } from './features/admin/dashboard/dashboard';
 import { LoginComponent } from './features/login/login';
@@ -17,15 +14,15 @@ import { TicketDetailsComponent } from './features/tickets/ticket-details.compon
 import { RegisterComponent } from './features/register/register';
 import { ProfileComponent } from './features/profile/profile';
 import { ChangePasswordComponent } from './features/change-password/change-password';
+import { SitePageComponent } from './features/site-content/site-page/site-page';
+import { AdminSiteContentComponent } from './features/site-content/admin-site-content/admin-site-content';
 
 export const routes: Routes = [
-  //   {
-  //   path: 'users',
-  //   component: UsersComponent,
-  //   canActivate: [
-  //     roleGuard(['Admin'])
-  //   ]
-  // }
+  {
+    path: 'admin/site-content',
+    component: AdminSiteContentComponent,
+    canActivate: [roleGuard(['Admin'])],
+  },
   {
     path: 'admin/dashboard',
     component: Dashboard,
@@ -36,15 +33,8 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: Home,
-  },
-  {
-    path: 'services',
-    component: Services,
-  },
-  {
-    path: 'about',
-    component: About,
+    component: SitePageComponent,
+    data: { slug: 'home' },
   },
   {
     path: 'contact',
@@ -93,6 +83,9 @@ export const routes: Routes = [
 
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
+  { path: 'about', component: SitePageComponent, data: { slug: 'about' } },
+  { path: 'services', component: SitePageComponent, data: { slug: 'services' } },
+  { path: ':slug', component: SitePageComponent },
   {
     path: '**',
     redirectTo: '',

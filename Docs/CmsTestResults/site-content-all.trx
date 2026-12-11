@@ -1,0 +1,111 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ddd82004-902f-48d2-be49-453f243b2dc3" name="jbish@ISHWOR 2026-12-06 20:14:33" runUser="ISHWOR\jbish" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-06T20:14:33.9900795-05:00" queuing="2026-12-06T20:14:33.9900802-05:00" start="2026-12-06T20:14:30.6959157-05:00" finish="2026-12-06T20:14:33.9980399-05:00" />
+  <TestSettings name="default" id="2a3a281a-231a-4bcd-af2c-f3ed7933e802">
+    <Deployment runDeploymentRoot="jbish_ISHWOR_2026-12-06_20_14_33" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="6bd96649-8456-4674-8b93-42c51f5dbe89" testId="b2c179d5-4ec4-58cc-aff7-eb0691473c87" testName="SupportOps.Tests.SiteContentControllerTests.AdminEndpointsRequireAdminRole" computerName="ISHWOR" duration="00:00:00.0238928" startTime="2026-12-06T20:14:33.6266412-05:00" endTime="2026-12-06T20:14:33.7476623-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bd96649-8456-4674-8b93-42c51f5dbe89" />
+    <UnitTestResult executionId="bd28c0b5-d3d4-4628-a87d-86322a199bff" testId="85ac69dd-1d70-5e85-685e-062aa7c12d66" testName="SupportOps.Tests.SiteContentServiceTests.CreatePageRejectsReservedSlugAndUnsafeLink" computerName="ISHWOR" duration="00:00:00.0019727" startTime="2026-12-06T20:14:33.5391119-05:00" endTime="2026-12-06T20:14:33.5401295-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd28c0b5-d3d4-4628-a87d-86322a199bff" />
+    <UnitTestResult executionId="d445444f-7a68-40fe-8117-fca8434b3674" testId="6b5e3e34-2de4-a338-1701-bfb0d69c87a1" testName="SupportOps.Tests.SiteContentServiceTests.PublishedPageReadsExcludeDraftPagesAndSections" computerName="ISHWOR" duration="00:00:00.1662462" startTime="2026-12-06T20:14:33.3824794-05:00" endTime="2026-12-06T20:14:33.5377946-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d445444f-7a68-40fe-8117-fca8434b3674" />
+    <UnitTestResult executionId="f0b3dc75-ff4f-42ec-a803-bbbf262dd530" testId="b10103cb-9c92-f408-96af-54b1de3b4adf" testName="SupportOps.Tests.SiteContentControllerTests.AdminCanUpdateAndDeleteCustomPageButCannotDeleteBuiltInPage" computerName="ISHWOR" duration="00:00:00.7223304" startTime="2026-12-06T20:14:31.7830299-05:00" endTime="2026-12-06T20:14:33.6239570-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f0b3dc75-ff4f-42ec-a803-bbbf262dd530" />
+    <UnitTestResult executionId="b830cb79-41bc-41ac-ac84-0bd1631871a9" testId="1ad0dc62-b453-0bb1-fa53-32fb4dc4a8b3" testName="SupportOps.Tests.SiteContentServiceTests.CreatePageRejectsDuplicateSlugs" computerName="ISHWOR" duration="00:00:00.4780919" startTime="2026-12-06T20:14:31.7794923-05:00" endTime="2026-12-06T20:14:33.3620860-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b830cb79-41bc-41ac-ac84-0bd1631871a9" />
+    <UnitTestResult executionId="18e26f7c-9c4b-4d4c-afde-673d3b82e877" testId="9a133605-70b1-b476-a430-b6185b182e48" testName="SupportOps.Tests.SiteContentControllerTests.AdminCanCreatePageAndPublicCanReadPublishedContent" computerName="ISHWOR" duration="00:00:00.0731796" startTime="2026-12-06T20:14:33.7479803-05:00" endTime="2026-12-06T20:14:33.8481156-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="18e26f7c-9c4b-4d4c-afde-673d3b82e877" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="SupportOps.Tests.SiteContentServiceTests.CreatePageRejectsDuplicateSlugs" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="1ad0dc62-b453-0bb1-fa53-32fb4dc4a8b3">
+      <Execution id="b830cb79-41bc-41ac-ac84-0bd1631871a9" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentServiceTests" name="CreatePageRejectsDuplicateSlugs" />
+    </UnitTest>
+    <UnitTest name="SupportOps.Tests.SiteContentControllerTests.AdminEndpointsRequireAdminRole" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="b2c179d5-4ec4-58cc-aff7-eb0691473c87">
+      <Execution id="6bd96649-8456-4674-8b93-42c51f5dbe89" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentControllerTests" name="AdminEndpointsRequireAdminRole" />
+    </UnitTest>
+    <UnitTest name="SupportOps.Tests.SiteContentServiceTests.PublishedPageReadsExcludeDraftPagesAndSections" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="6b5e3e34-2de4-a338-1701-bfb0d69c87a1">
+      <Execution id="d445444f-7a68-40fe-8117-fca8434b3674" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentServiceTests" name="PublishedPageReadsExcludeDraftPagesAndSections" />
+    </UnitTest>
+    <UnitTest name="SupportOps.Tests.SiteContentControllerTests.AdminCanCreatePageAndPublicCanReadPublishedContent" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="9a133605-70b1-b476-a430-b6185b182e48">
+      <Execution id="18e26f7c-9c4b-4d4c-afde-673d3b82e877" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentControllerTests" name="AdminCanCreatePageAndPublicCanReadPublishedContent" />
+    </UnitTest>
+    <UnitTest name="SupportOps.Tests.SiteContentControllerTests.AdminCanUpdateAndDeleteCustomPageButCannotDeleteBuiltInPage" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="b10103cb-9c92-f408-96af-54b1de3b4adf">
+      <Execution id="f0b3dc75-ff4f-42ec-a803-bbbf262dd530" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentControllerTests" name="AdminCanUpdateAndDeleteCustomPageButCannotDeleteBuiltInPage" />
+    </UnitTest>
+    <UnitTest name="SupportOps.Tests.SiteContentServiceTests.CreatePageRejectsReservedSlugAndUnsafeLink" storage="c:\users\jbish\productionsupportrepo\smallbusinesssupportwebsite\backend\supportops.tests\bin\testbuild\net10.0\supportops.tests.dll" id="85ac69dd-1d70-5e85-685e-062aa7c12d66">
+      <Execution id="bd28c0b5-d3d4-4628-a87d-86322a199bff" />
+      <TestMethod codeBase="C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.Tests\bin\TestBuild\net10.0\SupportOps.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="SupportOps.Tests.SiteContentServiceTests" name="CreatePageRejectsReservedSlugAndUnsafeLink" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="b2c179d5-4ec4-58cc-aff7-eb0691473c87" executionId="6bd96649-8456-4674-8b93-42c51f5dbe89" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="85ac69dd-1d70-5e85-685e-062aa7c12d66" executionId="bd28c0b5-d3d4-4628-a87d-86322a199bff" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6b5e3e34-2de4-a338-1701-bfb0d69c87a1" executionId="d445444f-7a68-40fe-8117-fca8434b3674" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b10103cb-9c92-f408-96af-54b1de3b4adf" executionId="f0b3dc75-ff4f-42ec-a803-bbbf262dd530" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1ad0dc62-b453-0bb1-fa53-32fb4dc4a8b3" executionId="b830cb79-41bc-41ac-ac84-0bd1631871a9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a133605-70b1-b476-a430-b6185b182e48" executionId="18e26f7c-9c4b-4d4c-afde-673d3b82e877" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="6" executed="6" passed="6" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.12)&#xD;
+[xUnit.net 00:00:00.15]   Discovering: SupportOps.Tests&#xD;
+[xUnit.net 00:00:00.23]   Discovered:  SupportOps.Tests&#xD;
+[xUnit.net 00:00:00.28]   Starting:    SupportOps.Tests&#xD;
+Command-line arguments: --environment=Testing, --contentRoot=C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API, --applicationName=SupportOps.API&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 0 entities to in-memory store.&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 1 entities to in-memory store.&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 1 entities to in-memory store.&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 1 entities to in-memory store.&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 1 entities to in-memory store.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+Command-line arguments: --environment=Testing, --contentRoot=C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API, --applicationName=SupportOps.API&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 0 entities to in-memory store.&#xD;
+info: SupportOps.Tests.SiteContentControllerTests+TestAuthHandler[12]&#xD;
+      AuthenticationScheme: Test was challenged.&#xD;
+info: SupportOps.Tests.SiteContentControllerTests+TestAuthHandler[13]&#xD;
+      AuthenticationScheme: Test was forbidden.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+Command-line arguments: --environment=Testing, --contentRoot=C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API, --applicationName=SupportOps.API&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\jbish\ProductionSupportRepo\SmallBusinessSupportWebSite\Backend\SupportOps.API&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 0 entities to in-memory store.&#xD;
+info: Microsoft.EntityFrameworkCore.Update[30100]&#xD;
+      Saved 2 entities to in-memory store.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:02.39]   Finished:    SupportOps.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

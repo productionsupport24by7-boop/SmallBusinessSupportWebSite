@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
 
 import { jwtDecode } from 'jwt-decode';
+import { API_BASE_URL } from './api-base-url';
 
 export interface LoginRequest {
   email: string;
@@ -41,7 +42,7 @@ interface JwtPayload {
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:5263/api/auth';
+  private readonly apiUrl = `${inject(API_BASE_URL)}/api/auth`;
 
   private readonly tokenKey = 'supportops_token';
   private readonly expirationKey = 'supportops_token_expiration';

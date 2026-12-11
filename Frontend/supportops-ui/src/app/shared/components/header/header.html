@@ -1,29 +1,56 @@
-<mat-toolbar color="primary">
-  <span class="logo"> SupportOps Solutions </span>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/" (click)="closeMenu()" aria-label="SupportOps Solutions home">
+      <span class="brand-mark" aria-hidden="true">
+        <mat-icon>support_agent</mat-icon>
+      </span>
+      <span class="brand-copy">
+        <strong>SupportOps</strong>
+        <small>Small business support</small>
+      </span>
+    </a>
 
-  <span class="spacer"></span>
+    <button
+      class="menu-toggle"
+      type="button"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen"
+      aria-controls="primary-navigation"
+      [attr.aria-label]="menuOpen ? 'Close navigation menu' : 'Open navigation menu'">
+      <mat-icon aria-hidden="true">{{ menuOpen ? 'close' : 'menu' }}</mat-icon>
+    </button>
 
-  @if (userRole == 'Admin' || userRole == 'SupportAgent') {
-    <a mat-button routerLink="/admin/dashboard">Dashboard</a>
-  }
-  <a mat-button routerLink="/">Home</a>
+    <nav id="primary-navigation" class="primary-nav" [class.is-open]="menuOpen" aria-label="Main navigation">
+      @if (userRole == 'Admin' || userRole == 'SupportAgent') {
+        <a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active" (click)="closeMenu()">Dashboard</a>
+      }
 
-  <a mat-button routerLink="/services"> Services </a>
+      @for (page of pages; track page.id) {
+        <a
+          class="nav-link"
+          [routerLink]="pageRoute(page.slug)"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: page.slug === 'home' }"
+          [title]="page.title"
+          (click)="closeMenu()">{{ navigationLabel(page) }}</a>
+      }
 
-  <a mat-button routerLink="/about"> About </a>
+      @if (navigationError) {
+        <span class="navigation-error" role="status">{{ navigationError }}</span>
+      }
 
-  <a mat-button routerLink="/contact"> Contact </a>
-  <a mat-button routerLink="/tickets"> Tickets </a>
-  <button mat-raised-button color="accent">Free Consultation</button>
-  <button mat-button *ngIf="isLoggedIn()" (click)="logout()" routerLink="/login">Logout</button>
-  <!-- <button mat-button-toggle *ngIf="!isLoggedIn()" routerLink="/login">Login</button> -->
-  <button
-    mat-button-toggle
-    [value]="isLoggedIn() ? 'logout' : 'login'"
-    (click)="toggleAuth()"
-    class="mdc-button mat-mdc-button-base mdc-button--raised mat-mdc-raised-button mat-accent"
-  >
-    {{ isLoggedIn() ? 'Logout' : 'Login' }}
-  </button>
-  <a mat-button routerLink="/profile"> My Profile</a>
-</mat-toolbar>
+      @if (userRole == 'Admin') {
+        <a class="nav-link" routerLink="/admin/site-content" routerLinkActive="active" (click)="closeMenu()">Manage website</a>
+      }
+
+      @if (isLoggedIn()) {
+        <a class="nav-link" routerLink="/tickets" routerLinkActive="active" (click)="closeMenu()">Tickets</a>
+        <a class="nav-link" routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">My Profile</a>
+        <button class="account-action" type="button" (click)="logout()">Logout</button>
+      } @else {
+        <a class="nav-link" routerLink="/login" routerLinkActive="active" (click)="closeMenu()">Login</a>
+        <a class="account-action" routerLink="/register" routerLinkActive="active" (click)="closeMenu()">Register</a>
+      }
+    </nav>
+  </div>
+</header>

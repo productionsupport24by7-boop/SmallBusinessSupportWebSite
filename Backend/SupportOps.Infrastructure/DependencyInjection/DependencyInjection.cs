@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.AddHttpClient<IAIService, OllamaAIService>();
 
         services.AddScoped<ITicketActivityService, TicketActivityService>();
+        services.AddScoped<ITicketCommunicationService, TicketCommunicationService>();
+        services.AddScoped<ISiteContentService, SiteContentService>();
 
 
         return services;

@@ -1,0 +1,54 @@
+services:
+  supportops-api:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/supportops-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: ${DEFAULT_CONNECTION:?Set DEFAULT_CONNECTION}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY}
+      Jwt__Issuer: ${JWT_ISSUER:?Set JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE:?Set JWT_AUDIENCE}
+      Jwt__ExpiryMinutes: ${JWT_EXPIRY_MINUTES:-60}
+      Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/}
+      Ollama__Model: ${OLLAMA_MODEL:-qwen3:4b}
+      TicketAttachments__LocalPath: /data/ticket-attachments
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 127.0.0.1:${API_PORT:-8520}:8080
+    volumes:
+      - ticket-attachments:/data/ticket-attachments
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  supportops-web:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/supportops-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      supportops-api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://supportops-api:8080
+      PORT: 4000
+    ports:
+      - 127.0.0.1:${WEB_PORT:-8521}:4000
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/', { signal: AbortSignal.timeout(4000) }).then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  ticket-attachments:
