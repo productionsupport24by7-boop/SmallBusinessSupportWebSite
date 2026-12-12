@@ -6,5 +6,6 @@ public interface IJwtTokenGenerator
         int userId,
         string email,
         string fullName,
-        IEnumerable<string> roles);
+        IEnumerable<string> roles,
+        string securityStamp);
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SupportOps.Application.DTOs.Tickets;
 using SupportOps.Application.Interfaces;
+using SupportOps.Application.Security;
 
 namespace SupportOps.API.Controllers;
 
@@ -30,7 +31,7 @@ public class TicketsController : ControllerBase
 
 
     [HttpPut("{id:int}/assign")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.TicketsAssign)]
     public async Task<IActionResult> AssignTicket(
     int id,
     [FromBody] AssignTicketRequest request)

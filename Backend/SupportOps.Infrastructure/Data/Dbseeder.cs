@@ -18,6 +18,9 @@ public static class DbSeeder
         string[] roles =
         {
             "Admin",
+            "PlatformAdmin",
+            "OrganizationAdmin",
+            "SupportLead",
             "Customer",
             "SupportAgent"
         };
@@ -40,6 +43,13 @@ public static class DbSeeder
             "admin@supportops.com",
             "Admin@123",
             "Admin");
+        var platformAdmin = await userManager.FindByEmailAsync(
+            "admin@supportops.com");
+        if (platformAdmin is not null &&
+            !await userManager.IsInRoleAsync(platformAdmin, "PlatformAdmin"))
+        {
+            await userManager.AddToRoleAsync(platformAdmin, "PlatformAdmin");
+        }
 
         await CreateUserAsync(
             userManager,

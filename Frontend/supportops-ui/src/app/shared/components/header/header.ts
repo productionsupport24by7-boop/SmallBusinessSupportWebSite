@@ -69,8 +69,16 @@ export class Header implements OnInit {
     void this.router.navigate(['/']);
   }
 
-  get userRole(): string | null {
-    return this.authService.getRole();
+  get canAccessDashboard(): boolean {
+    return this.authService.hasAnyRole(['Admin', 'SupportAgent']);
+  }
+
+  get canManageSiteContent(): boolean {
+    return this.authService.hasAnyRole([
+      'Admin',
+      'OrganizationAdmin',
+      'PlatformAdmin',
+    ]);
   }
 
   toggleAuth() {

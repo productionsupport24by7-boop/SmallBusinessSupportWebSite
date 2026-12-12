@@ -21,7 +21,7 @@
     </button>
 
     <nav id="primary-navigation" class="primary-nav" [class.is-open]="menuOpen" aria-label="Main navigation">
-      @if (userRole == 'Admin' || userRole == 'SupportAgent') {
+      @if (canAccessDashboard) {
         <a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active" (click)="closeMenu()">Dashboard</a>
       }
 
@@ -39,7 +39,7 @@
         <span class="navigation-error" role="status">{{ navigationError }}</span>
       }
 
-      @if (userRole == 'Admin') {
+      @if (canManageSiteContent) {
         <a class="nav-link" routerLink="/admin/site-content" routerLinkActive="active" (click)="closeMenu()">Manage website</a>
       }
 

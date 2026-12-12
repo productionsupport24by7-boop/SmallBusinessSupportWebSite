@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SupportOps.Application.DTOs.Users;
 using SupportOps.Application.Interfaces;
 using System.Security.Claims;
+using SupportOps.Application.Security;
 
 namespace SupportOps.API.Controllers;
 
@@ -56,7 +57,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("support-agents")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     public async Task<IActionResult> GetSupportAgents()
     {
         var agents =

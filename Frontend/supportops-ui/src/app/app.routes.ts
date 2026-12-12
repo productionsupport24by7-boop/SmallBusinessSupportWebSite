@@ -21,7 +21,7 @@ export const routes: Routes = [
   {
     path: 'admin/site-content',
     component: AdminSiteContentComponent,
-    canActivate: [roleGuard(['Admin'])],
+    canActivate: [roleGuard(['Admin', 'OrganizationAdmin', 'PlatformAdmin'])],
   },
   {
     path: 'admin/dashboard',
@@ -68,6 +68,11 @@ export const routes: Routes = [
     path: 'change-password',
     component: ChangePasswordComponent,
     canActivate: [roleGuard(['Admin', 'SupportAgent', 'Customer'])],
+  },
+  {
+    path: 'SitePageComponent',
+    redirectTo: '',
+    pathMatch: 'full',
   },
 
   //   {

@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -152,6 +153,17 @@ public sealed class SiteContentControllerTests : IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration((_, configuration) =>
+            {
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DefaultConnection"] = "Server=(localdb)\\MSSQLLocalDB;Database=SupportOpsTests;Trusted_Connection=True",
+                    ["Jwt:Key"] = "SupportOps-Test-Key-With-More-Than-32-Characters",
+                    ["Jwt:Issuer"] = "SupportOps.Tests",
+                    ["Jwt:Audience"] = "SupportOps.Tests",
+                    ["Jwt:ExpiryMinutes"] = "60"
+                });
+            });
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<SupportOpsDbContext>();

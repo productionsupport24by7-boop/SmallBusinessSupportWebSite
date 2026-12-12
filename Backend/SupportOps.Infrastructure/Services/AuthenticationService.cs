@@ -15,13 +15,15 @@ public class AuthenticationService : IAuthenticationService
 
     private readonly IEmailNotificationService _emailNotificationService;
     private readonly ILogger<AuthenticationService> _logger;
+    private readonly SignInManager<ApplicationUser> _signInManager;
 
     public AuthenticationService(
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<int>> roleManager,
         IJwtTokenGenerator jwtTokenGenerator,
         IEmailNotificationService emailNotificationService,
-    ILogger<AuthenticationService> logger
+    ILogger<AuthenticationService> logger,
+    SignInManager<ApplicationUser> signInManager
     )
     {
         _userManager = userManager;
@@ -29,6 +31,7 @@ public class AuthenticationService : IAuthenticationService
         _jwtTokenGenerator = jwtTokenGenerator;
         _emailNotificationService = emailNotificationService;
         _logger = logger;
+        _signInManager = signInManager;
     }
 
     public async Task<string?> LoginAsync(
@@ -40,12 +43,21 @@ public class AuthenticationService : IAuthenticationService
         if (user == null || !user.IsActive)
             return null;
 
-        var validPassword = await _userManager.CheckPasswordAsync(
+        var signInResult = await _signInManager.CheckPasswordSignInAsync(
             user,
-            password);
+            password,
+            lockoutOnFailure: true);
 
-        if (!validPassword)
+        if (!signInResult.Succeeded)
+        {
+            if (signInResult.IsLockedOut)
+            {
+                _logger.LogWarning(
+                    "Account {UserId} locked after repeated failed login attempts.",
+                    user.Id);
+            }
             return null;
+        }
 
         var roles = await _userManager.GetRolesAsync(user);
 
@@ -53,7 +65,23 @@ public class AuthenticationService : IAuthenticationService
             user.Id,
             user.Email ?? string.Empty,
             $"{user.FirstName} {user.LastName}",
-            roles);
+            roles,
+            await _userManager.GetSecurityStampAsync(user));
+    }
+
+    public async Task<bool> LogoutAsync(int userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+        _logger.LogInformation(
+            "Security stamp rotated for logout of user {UserId}.",
+            user.Id);
+        return true;
     }
 
 

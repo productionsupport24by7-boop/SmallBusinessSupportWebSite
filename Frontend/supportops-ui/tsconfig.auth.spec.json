@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/auth-spec",
+    "rootDir": "./src",
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "src/app/core/services/auth.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

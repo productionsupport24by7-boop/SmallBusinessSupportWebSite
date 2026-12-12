@@ -3,12 +3,14 @@ using SupportOps.Application.DTOs;
 using SupportOps.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using SupportOps.API.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace SupportOps.API.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class AuthController : ControllerBase
 {
     private readonly IAuthenticationService _authenticationService;
@@ -20,6 +22,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var token = await _authenticationService.LoginAsync(
@@ -39,6 +42,20 @@ public class AuthController : ControllerBase
             Token = token,
             Expires = DateTime.UtcNow.AddMinutes(60)
         });
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        await _authenticationService.LogoutAsync(userId);
+        return NoContent();
     }
 
 

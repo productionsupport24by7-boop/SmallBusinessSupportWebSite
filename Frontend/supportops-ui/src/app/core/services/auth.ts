@@ -31,7 +31,7 @@ export interface RegisterResponse {
 interface JwtPayload {
   sub?: string;
   email?: string;
-  role?: string;
+  role?: string | string[];
   exp?: number;
   iss?: string;
   aud?: string;
@@ -68,6 +68,11 @@ export class AuthService {
   }
 
   logout(): void {
+    this.http.post(`${this.apiUrl}/logout`, {}).subscribe({
+      next: () => undefined,
+      error: () => undefined,
+    });
+
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -84,40 +89,44 @@ export class AuthService {
   }
 
   hasRole(role: string): boolean {
-    return this.getRole() === role;
+    return this.hasAnyRole([role]);
   }
 
   hasAnyRole(roles: string[]): boolean {
-    const currentRole = this.getRole();
-
-    if (!currentRole) {
-      return false;
-    }
-
-    return roles.includes(currentRole);
+    const allowedRoles = new Set(roles.map((role) => role.toLowerCase()));
+    return this.getRoles().some((role) => allowedRoles.has(role.toLowerCase()));
   }
 
   public getRole(): string | null {
+    return this.getRoles()[0] ?? null;
+  }
+
+  public getRoles(): string[] {
     const token = this.getToken();
 
     if (!token) {
-      return null;
+      return [];
     }
 
     try {
       const decoded = jwtDecode<JwtPayload>(token);
       console.log('DECODED JWT:', decoded);
-      const role =
+      const roleClaim =
         decoded.role ??
-        (decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] as string) ??
-        null;
+        decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
 
-      console.log('JWT Role:', role);
-      return typeof role === 'string' ? role : null;
+      const roles = typeof roleClaim === 'string'
+        ? [roleClaim]
+        : Array.isArray(roleClaim)
+          ? roleClaim.filter((role): role is string => typeof role === 'string')
+          : [];
+
+      console.log('JWT Roles:', roles);
+      return roles;
     } catch (error) {
       console.error('Unable to decode JWT:', error);
 
-      return null;
+      return [];
     }
   }
 

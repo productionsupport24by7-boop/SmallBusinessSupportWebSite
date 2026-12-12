@@ -50,17 +50,12 @@ export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
 
     // return true;
     //}
-    const role = authService.getRole();
-    if (!role) {
+    if (authService.getRoles().length === 0) {
       console.log('❌ getRole() = NULL');
       return router.createUrlTree(['/access-denied']);
     }
 
-    const isAllowed = allowedRoles.some(
-      (allowedRole) => allowedRole.toLowerCase() === role.toLowerCase(),
-    );
-
-    if (isAllowed) {
+    if (authService.hasAnyRole(allowedRoles)) {
       console.log('✅ ACCESS GRANTED');
       return true;
     }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SupportOps.Application.DTOs.SiteContent;
 using SupportOps.Application.Interfaces;
+using SupportOps.Application.Security;
 
 namespace SupportOps.API.Controllers;
 
@@ -35,7 +36,7 @@ public sealed class SiteContentController(ISiteContentService siteContentService
 
     /// <summary>Lists all pages, including drafts, for the Admin CMS.</summary>
     [HttpGet("admin")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     [ProducesResponseType(typeof(IReadOnlyList<SitePageResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IReadOnlyList<SitePageResponse>>> GetAllPages(
@@ -46,7 +47,7 @@ public sealed class SiteContentController(ISiteContentService siteContentService
 
     /// <summary>Gets one page, including drafts, for the Admin CMS.</summary>
     [HttpGet("admin/{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     [ProducesResponseType(typeof(SitePageResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -60,7 +61,7 @@ public sealed class SiteContentController(ISiteContentService siteContentService
 
     /// <summary>Creates a page and its content sections.</summary>
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     [ProducesResponseType(typeof(SitePageResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -94,7 +95,7 @@ public sealed class SiteContentController(ISiteContentService siteContentService
 
     /// <summary>Replaces page content and its ordered sections.</summary>
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     [ProducesResponseType(typeof(SitePageResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -130,7 +131,7 @@ public sealed class SiteContentController(ISiteContentService siteContentService
 
     /// <summary>Deletes a page and its sections.</summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = SupportOpsPermissions.UsersManage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

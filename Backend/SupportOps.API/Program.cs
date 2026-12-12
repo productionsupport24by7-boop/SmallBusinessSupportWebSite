@@ -20,6 +20,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using SupportOps.API.Middleware;
+using SupportOps.API.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 
 //create a builder for the web application
@@ -32,6 +36,14 @@ Console.WriteLine(
 
 //add services to builder like controllers,dbcontext swagger, dependency injection and CORS configuration
 builder.Services.AddInfrastructure(builder.Configuration);
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddSupportOpsConfigurationValidation(builder.Configuration);
+}
+builder.Services.AddProblemDetails();
+builder.Services
+    .AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database");
 var ticketAttachmentPath = builder.Configuration["TicketAttachments:LocalPath"];
 builder.Services.AddScoped<ITicketAttachmentStorage>(_ =>
     new LocalTicketAttachmentStorage(
@@ -46,11 +58,6 @@ builder.Services.AddControllers();
 builder.Services.AddSwaggerConfiguration();
 builder.Services.AddCorsConfiguration();
 
-
-// Database
-builder.Services.AddDbContext<SupportOpsDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 //manage identity and authentication
 builder.Services
@@ -67,6 +74,8 @@ builder.Services
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan =
             TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+        options.SignIn.RequireConfirmedAccount = false;
     })
     .AddRoles<IdentityRole<int>>()
     .AddEntityFrameworkStores<SupportOpsDbContext>()
@@ -106,6 +115,15 @@ var jwtSettings = builder.Configuration
     .GetSection("Jwt")
     .Get<JwtSettings>()!;
 
+if (!builder.Environment.IsEnvironment("Testing") &&
+    (jwtSettings is null ||
+     string.IsNullOrWhiteSpace(jwtSettings.Key) ||
+     jwtSettings.Key.Length < 32))
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is required and must contain at least 32 characters.");
+}
+
 
 builder.Services.AddSingleton(jwtSettings);
 
@@ -135,18 +153,62 @@ builder.Services
             NameClaimType = ClaimTypes.Name,
             RoleClaimType = ClaimTypes.Role
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userManager = context.HttpContext.RequestServices
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+                var userIdValue = context.Principal?.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+                var tokenStamp = context.Principal?.FindFirstValue("security_stamp");
+
+                if (!int.TryParse(userIdValue, out var userId) ||
+                    string.IsNullOrWhiteSpace(tokenStamp))
+                {
+                    context.Fail("Invalid security claims.");
+                    return;
+                }
+
+                var user = await userManager.FindByIdAsync(userId.ToString());
+                if (user is null ||
+                    !user.IsActive ||
+                    !string.Equals(
+                        await userManager.GetSecurityStampAsync(user),
+                        tokenStamp,
+                        StringComparison.Ordinal))
+                {
+                    context.Fail("Session has been revoked.");
+                }
+            }
+        };
     });
 
 
 
-builder.Services.AddAuthorization();
+builder.Services.AddSupportOpsAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("login", limiter =>
+    {
+        limiter.PermitLimit = 5;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+        limiter.AutoReplenishment = true;
+    });
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
 
 
 
 var app = builder.Build();
 app.UseSwaggerConfiguration();
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 //app.UseHttpsRedirection();
 app.UseCors("Angular");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 //app.MapSwagger();

@@ -20,7 +20,8 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         int userId,
         string email,
         string fullName,
-        IEnumerable<string> roles)
+        IEnumerable<string> roles,
+        string securityStamp)
     {
         var claims = new List<Claim>
         {
@@ -28,7 +29,8 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(JwtRegisteredClaimNames.Email, email),
             new(ClaimTypes.Name, fullName),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new("security_stamp", securityStamp)
         };
 
         foreach (var role in roles)
