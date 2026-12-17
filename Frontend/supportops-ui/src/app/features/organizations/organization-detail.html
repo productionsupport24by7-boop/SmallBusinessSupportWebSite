@@ -1,0 +1,200 @@
+<main class="page-container detail-page">
+  <a class="back-link" routerLink="/organizations"><span aria-hidden="true">←</span> All organizations</a>
+
+  @if (loading()) {
+    <div class="state-card" role="status"><span class="spinner"></span> Loading organization…</div>
+  } @else if (errorMessage && !organization) {
+    <div class="notice notice-error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button class="text-button" type="button" (click)="loadOrganization()">Try again</button>
+    </div>
+  } @else if (organization) {
+    <section class="org-hero">
+      <div class="hero-identity">
+        <div class="org-avatar" aria-hidden="true">{{ organization.name.charAt(0).toUpperCase() }}</div>
+        <div>
+          <span class="eyebrow">CUSTOMER ORGANIZATION</span>
+          <h1>{{ organization.name }}</h1>
+          <div class="hero-meta">
+            <span class="status-pill" [class.is-inactive]="!isOrganizationActive"><i></i>{{ isOrganizationActive ? 'Active' : 'Inactive' }}</span>
+            @if (organization.contactEmail) { <span>{{ organization.contactEmail }}</span> }
+          </div>
+        </div>
+      </div>
+      @if (canChangeStatus) {
+        <button class="btn" [class.btn-danger]="isOrganizationActive" [class.btn-secondary]="!isOrganizationActive"
+          type="button" [disabled]="saving()" (click)="toggleOrganizationStatus()">
+          {{ saving() ? 'Updating…' : isOrganizationActive ? 'Deactivate organization' : 'Activate organization' }}
+        </button>
+      }
+    </section>
+
+    @if (successMessage) { <div class="notice notice-success" role="status">{{ successMessage }}</div> }
+    @if (formError) { <div class="notice notice-error" role="alert">{{ formError }}</div> }
+
+    <nav class="tabs" aria-label="Organization management">
+      @for (tab of tabs; track tab.id) {
+        <button type="button" class="tab-button" [class.selected]="activeTab === tab.id"
+          [attr.aria-current]="activeTab === tab.id ? 'page' : null" (click)="selectTab(tab.id)">
+          <span aria-hidden="true">{{ tab.icon }}</span>{{ tab.label }}
+          @if (tab.id === 'members' && members.length) { <span class="tab-count">{{ members.length }}</span> }
+        </button>
+      }
+    </nav>
+
+    @if (tabLoading()) {
+      <div class="state-card" role="status"><span class="spinner"></span> Loading {{ activeTab }}…</div>
+    } @else {
+      @switch (activeTab) {
+        @case ('overview') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">ORGANIZATION PROFILE</span><h2>Contact information</h2></div>
+              <p>Keep the organization details and primary contact up to date.</p></div>
+            <form class="detail-form" (ngSubmit)="saveOrganization()">
+              <label>Organization name <span class="required">*</span>
+                <input name="organizationName" [(ngModel)]="editName" required maxlength="160">
+              </label>
+              <label>URL slug <span class="required">*</span>
+                <input name="organizationSlug" [(ngModel)]="editSlug" required maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*">
+              </label>
+              <label>Legal name
+                <input name="organizationLegalName" [(ngModel)]="editLegalName" maxlength="200">
+              </label>
+              <label>Contact email
+                <input type="email" name="organizationEmail" [(ngModel)]="editEmail" maxlength="254">
+              </label>
+              <label>Contact phone
+                <input type="tel" name="organizationPhone" [(ngModel)]="editPhone" maxlength="40">
+              </label>
+              <label>Time zone <span class="required">*</span>
+                <input name="organizationTimeZone" [(ngModel)]="editTimeZone" required maxlength="100">
+              </label>
+              <div class="form-footer"><span>Changes are visible to organization administrators.</span>
+                <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+              </div>
+            </form>
+          </section>
+          <section class="summary-grid">
+            <article class="summary-card"><span class="summary-icon blue">♙</span><span class="summary-value">{{ membersLoaded ? members.length : '—' }}</span><span class="summary-label">Members</span><button type="button" class="inline-link" (click)="selectTab('members')">Manage members →</button></article>
+            <article class="summary-card"><span class="summary-icon violet">✉</span><span class="summary-value">{{ invitationsLoaded ? invitations.length : '—' }}</span><span class="summary-label">Invitations</span><button type="button" class="inline-link" (click)="selectTab('invitations')">View invitations →</button></article>
+            <article class="summary-card"><span class="summary-icon green">▤</span><span class="summary-value">{{ agreementsLoaded ? agreements.length : '—' }}</span><span class="summary-label">Service agreements</span><button type="button" class="inline-link" (click)="selectTab('agreements')">Manage agreements →</button></article>
+          </section>
+        }
+        @case ('members') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">ACCESS MANAGEMENT</span><h2>Organization members</h2></div>
+              <p>Assign a role that matches each person’s responsibilities.</p></div>
+            <form class="inline-form" (ngSubmit)="addMember()">
+              <label class="grow">User ID<input type="number" name="memberUserId" [(ngModel)]="memberUserId" required min="1" step="1" placeholder="Enter an existing user ID"></label>
+              <label>Role<select name="memberRole" [(ngModel)]="memberRole"><option value="Customer">Customer</option><option value="SupportAgent">Support agent</option><option value="SupportLead">Support lead</option><option value="OrganizationAdmin">Organization admin</option></select></label>
+              <button class="btn btn-primary" type="submit" [disabled]="saving()">Add member</button>
+            </form>
+            @if (!members.length) {
+              <div class="empty-inline"><span class="empty-symbol">♙</span><strong>No members added</strong><span>Add someone directly or send them an invitation.</span></div>
+            } @else {
+              <div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>
+                @for (member of members; track member.userId) {
+                  <tr><td><div class="person-cell"><span class="person-avatar">{{ (member.firstName || member.email).charAt(0).toUpperCase() }}</span><span><strong>{{ member.firstName ? member.firstName + ' ' + (member.lastName || '') : member.email }}</strong><small>{{ member.email }}</small></span></div></td>
+                    <td><div class="role-control"><select [name]="'role-' + member.userId" [(ngModel)]="roleEdits[member.userId]" [attr.aria-label]="'Role for ' + member.email"><option value="Customer">Customer</option><option value="SupportAgent">Support agent</option><option value="SupportLead">Support lead</option><option value="OrganizationAdmin">Organization admin</option></select><button class="small-action" type="button" [disabled]="saving() || roleEdits[member.userId] === member.organizationRole" (click)="updateMemberRole(member)">Save role</button></div></td>
+                    <td><span class="member-state" [class.disabled]="member.isActive === false"><i></i>{{ member.isActive === false ? 'Inactive' : 'Active' }}</span></td>
+                    <td class="action-cell">@if (member.isActive === false) { <button type="button" class="small-action" [disabled]="saving()" (click)="activateMember(member)">Activate</button> } @else { <button type="button" class="danger-link" [disabled]="saving()" (click)="removeMember(member)">Deactivate</button> }</td></tr>
+                }
+              </tbody></table></div>
+            }
+          </section>
+        }
+        @case ('invitations') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">ONBOARDING</span><h2>Invite a teammate</h2></div>
+              <p>Invitations expire after 7 days. The recipient can create their account from the secure link.</p></div>
+            <form class="inline-form invitation-form" (ngSubmit)="sendInvitation()">
+              <label class="grow">Email address<input type="email" name="invitationEmail" [(ngModel)]="invitationEmail" required placeholder="new.member@example.com"></label>
+              <button class="btn btn-primary" type="submit" [disabled]="saving()">Send invitation</button>
+            </form>
+            <div class="subheading"><h3>Invitation history</h3><span>{{ invitations.length }} total</span></div>
+            @if (!invitations.length) { <div class="empty-inline"><span class="empty-symbol">✉</span><strong>No invitations yet</strong><span>Invitations you send will appear here.</span></div> }
+            @else {
+              <div class="table-wrap"><table><thead><tr><th>Email</th><th>Status</th><th>Expires</th><th>Accepted</th><th></th></tr></thead><tbody>
+                @for (invitation of invitations; track invitation.id) {
+                  <tr><td><strong>{{ invitation.email }}</strong></td><td><span class="status-tag" [class]="invitationStatus(invitation).toLowerCase()">{{ invitationStatus(invitation) }}</span></td><td>{{ invitation.expiresOn | date:'mediumDate' }}</td><td>{{ invitation.acceptedOn ? (invitation.acceptedOn | date:'mediumDate') : '—' }}</td><td class="action-cell">@if (invitationStatus(invitation) === 'Pending') { <button class="danger-link" type="button" [disabled]="saving()" (click)="revokeInvitation(invitation)">Revoke</button> }</td></tr>
+                }
+              </tbody></table></div>
+            }
+          </section>
+        }
+        @case ('agreements') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">SERVICE DELIVERY</span><h2>Service agreements</h2></div>
+              <p>Define coverage, effective dates, and the support commitment for this organization.</p></div>
+            <form class="agreement-form" (ngSubmit)="saveAgreement()">
+              <h3>{{ editingAgreementId ? 'Edit service agreement' : 'New service agreement' }}</h3>
+              <div class="agreement-fields">
+                <label>Agreement name <span class="required">*</span><input name="agreementName" [(ngModel)]="agreementName" required maxlength="160" placeholder="Standard support plan"></label>
+                <label>Status<select name="agreementStatus" [(ngModel)]="agreementStatus"><option value="Draft">Draft</option><option value="Active">Active</option><option value="Expired">Expired</option><option value="Cancelled">Cancelled</option></select></label>
+                <label>Effective from <span class="required">*</span><input type="date" name="agreementFrom" [(ngModel)]="agreementFrom" required></label>
+                <label>Effective to<input type="date" name="agreementTo" [(ngModel)]="agreementTo"></label>
+                <label class="span-two">Support hours <span class="required">*</span><input name="agreementHours" [(ngModel)]="agreementHours" required maxlength="120" placeholder="e.g. Monday–Friday, 8:00 AM–6:00 PM"></label>
+                <label class="span-two">Description <span class="required">*</span><textarea name="agreementDescription" [(ngModel)]="agreementDescription" rows="3" required maxlength="2000" placeholder="Describe coverage, response commitments, and exclusions"></textarea></label>
+              </div>
+              <div class="form-footer"><span>Agreement changes are recorded for this organization.</span><div class="button-group">
+                @if (editingAgreementId) { <button class="btn btn-secondary" type="button" (click)="resetAgreementForm()">Cancel edit</button> }
+                <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : editingAgreementId ? 'Update agreement' : 'Create agreement' }}</button>
+              </div></div>
+            </form>
+            <div class="subheading"><h3>Current agreements</h3><span>{{ agreements.length }} total</span></div>
+            @if (!agreements.length) { <div class="empty-inline"><span class="empty-symbol">▤</span><strong>No service agreements</strong><span>Create an agreement to document the customer’s support coverage.</span></div> }
+            @else {
+              <div class="agreement-list">
+                @for (agreement of agreements; track agreement.id) {
+                  <article class="agreement-card">
+                    <div class="agreement-top"><div><span class="status-tag" [class]="agreement.status.toLowerCase()">{{ agreement.status }}</span><h3>{{ agreement.name }}</h3></div>
+                      <div class="agreement-actions"><button class="small-action" type="button" (click)="editAgreement(agreement)">Edit</button>@if (agreement.status !== 'Cancelled') { <button class="danger-link" type="button" [disabled]="saving()" (click)="deleteAgreement(agreement)">Cancel</button> }</div></div>
+                    <p>{{ agreement.description || 'No description provided.' }}</p>
+                    <div class="agreement-meta"><span><b>Effective</b> {{ agreement.effectiveFrom | date:'mediumDate' }}{{ agreement.effectiveTo ? ' – ' + (agreement.effectiveTo | date:'mediumDate') : ' – Ongoing' }}</span><span><b>Support hours</b> {{ agreement.supportHours }}</span></div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+        @case ('settings') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">PREFERENCES</span><h2>Organization settings</h2></div>
+              <p>Manage organization-specific preferences as individual key-value settings.</p></div>
+            <form class="inline-form settings-add" (ngSubmit)="addSetting()">
+              <label class="grow">Setting key<input name="newSettingKey" [(ngModel)]="newSettingKey" required maxlength="100" placeholder="e.g. timezone"></label>
+              <label class="grow">Value<input name="newSettingValue" [(ngModel)]="newSettingValue" required maxlength="4000" placeholder="e.g. America/New_York"></label>
+              <button class="btn btn-primary" type="submit" [disabled]="saving()">Add setting</button>
+            </form>
+            @if (!settings.length) { <div class="empty-inline"><span class="empty-symbol">⚙</span><strong>No settings configured</strong><span>Add a key and value to customize this organization.</span></div> }
+            @else {
+              <div class="settings-list">
+                @for (setting of settings; track setting.settingKey) {
+                  <div class="setting-row"><label>Key<input [name]="'setting-key-' + setting.settingKey" [(ngModel)]="setting.settingKey" readonly></label>
+                    <label class="grow">Value<input [name]="'setting-value-' + setting.settingKey" [(ngModel)]="setting.settingValue" maxlength="4000"></label>
+                    <button class="small-action" type="button" [disabled]="saving()" (click)="saveSetting(setting)">Save</button>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+        @case ('audit') {
+          <section class="content-card">
+            <div class="section-title"><div><span class="eyebrow">ACCOUNT HISTORY</span><h2>Audit log</h2></div>
+              <p>Recent activity associated with this organization.</p></div>
+            @if (!auditEntries.length) { <div class="empty-inline"><span class="empty-symbol">◷</span><strong>No activity recorded</strong><span>Organization changes and access events will be shown here.</span></div> }
+            @else {
+              <div class="audit-list">
+                @for (entry of auditEntries; track $index) {
+                  <article class="audit-row"><span class="audit-dot" aria-hidden="true"></span><div class="audit-main"><strong>{{ auditSummary(entry) }}</strong><small>{{ entry['actorName'] || entry['userEmail'] || (entry['actorUserId'] ? 'User #' + entry['actorUserId'] : 'System') }}</small></div>
+                    <time>{{ auditDate(entry) | date:'medium' }}</time></article>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  }
+</main>

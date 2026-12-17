@@ -19,38 +19,6 @@
   color: #666;
 }
 
-.queue-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.summary-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 72px;
-  padding: 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  color: #334155;
-  text-align: left;
-  cursor: pointer;
-}
-
-.summary-card strong {
-  color: #0f172a;
-  font-size: 1.5rem;
-}
-
-.summary-card.selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px #dbeafe;
-}
-
 .ticket-filters {
   display: flex;
   flex-wrap: wrap;
@@ -95,6 +63,20 @@
   margin: 14px 0 0;
   color: #475569;
   font-size: 0.9rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.pagination .btn {
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #334155;
 }
 
 .filtered-empty {

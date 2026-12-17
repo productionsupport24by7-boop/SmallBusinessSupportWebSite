@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using System.Text.Json;
 
 namespace SupportOps.API.Middleware;
 
@@ -89,9 +90,9 @@ public sealed class ExceptionHandlingMiddleware
         problem.Extensions["correlationId"] =
             context.Response.Headers[CorrelationIdMiddleware.HeaderName].ToString();
 
-        context.Response.ContentType = "application/problem+json";
         context.Response.StatusCode = problem.Status.Value;
-        await context.Response.WriteAsJsonAsync(problem);
         context.Response.ContentType = "application/problem+json";
+        var responseBody = JsonSerializer.Serialize(problem, JsonSerializerOptions.Web);
+        await context.Response.WriteAsync(responseBody, context.RequestAborted);
     }
 }

@@ -12,4 +12,5 @@ export interface Ticket {
   updatedOn?: string | null;
   resolvedOn?: string | null;
   resolutionDescription?: string | null;
+  rowVersion: string;
 }

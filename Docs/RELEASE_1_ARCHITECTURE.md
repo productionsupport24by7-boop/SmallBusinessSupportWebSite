@@ -50,28 +50,32 @@ as the user entity rather than the Domain `User` entity.
 
 ### Tenant context
 
-Add an application abstraction for resolved organization context containing:
+The API resolves an application-scoped organization context after authentication,
+containing:
 
 - Authenticated user ID
 - Active organization ID
 - Verified organization role/membership
-- Granted permissions
 
-The API should resolve tenant context from authenticated Identity/membership only.
-No frontend-supplied OrganizationId should be trusted.
+`OrganizationScopeMiddleware` reads the active membership from the database. Ticket
+repositories and communication services use this context for explicit tenant
+predicates. No frontend-supplied OrganizationId is trusted.
 
 ### Organization entities
 
-Introduce:
+Sprint 3 introduces:
 
 - `Organization`
 - `OrganizationUser`
 - `OrganizationSetting`
-- `CustomerInvitation`
-- `ServiceAgreement`
+- `OrganizationAuditLog`
 
-All tenant-owned entities should contain `OrganizationId` or reach it through a
-non-ambiguous parent relationship.
+`CustomerInvitation` and `ServiceAgreement` are implemented with organization-scoped
+management APIs and Angular pages. Invitations store only a SHA-256 token hash and
+expire after seven days. A user has at most one organization membership at a time; a
+unique UserId index enforces this. Tickets carry nullable OrganizationId and ticket
+notes, activities, and attachments inherit their tenant through the ticket
+relationship.
 
 ### Permission authorization
 
@@ -105,12 +109,19 @@ structured logging, startup configuration validation, and database-aware health 
 Do not add required OrganizationId columns directly to existing data. For Sprint 3:
 
 1. Create organization and membership tables.
-2. Create nullable OrganizationId columns on existing tenant-owned records.
-3. Create an explicit backfill plan that identifies the organization for each existing
-   ticket and user using verified source data.
-4. Block completion if existing records cannot be assigned safely.
-5. Add required constraints and indexes after backfill verification.
-6. Preserve migrations and add a rollback/validation plan.
+2. Add nullable OrganizationId to Tickets with a foreign key and lookup index.
+3. Keep the migration nullable. Startup seeding assigns an existing ticket only when
+   the customer has a verified active organization membership; tickets without that
+   evidence remain unassigned and excluded from tenant queries.
+4. Any future backfill beyond verified membership must use a reviewed
+   ticket-to-organization mapping. Validate every mapping and report unmapped rows
+   before applying it.
+5. Do not make OrganizationId required until the mapping is approved and a
+   `SELECT COUNT(*) FROM Tickets WHERE OrganizationId IS NULL` integrity check returns
+   zero. New tickets are assigned server-side from active membership immediately.
+6. Preserve the nullable migration as the rollback-safe first stage; never invent a
+   tenant for legacy data. New customer registrations use the seeded default
+   organization and receive an active Customer membership.
 
 ## Angular architecture
 

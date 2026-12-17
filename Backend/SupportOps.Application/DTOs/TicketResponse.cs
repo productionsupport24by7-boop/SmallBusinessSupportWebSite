@@ -27,4 +27,6 @@ public class TicketResponse
     public DateTime? UpdatedOn { get; set; }
 
     public DateTime? ResolvedOn { get; set; }
+
+    public byte[] RowVersion { get; set; } = [];
 }

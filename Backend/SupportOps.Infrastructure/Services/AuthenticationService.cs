@@ -1,9 +1,13 @@
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using SupportOps.Application.Interfaces;
 using SupportOps.Infrastructure.Identity;
+using SupportOps.Infrastructure.Data;
 using SupportOps.Application.Models;
 using Microsoft.Extensions.Logging;
+using SupportOps.Domain.Entities;
+using SupportOps.Domain.Enums;
 
 namespace SupportOps.Infrastructure.Services;
 
@@ -16,6 +20,7 @@ public class AuthenticationService : IAuthenticationService
     private readonly IEmailNotificationService _emailNotificationService;
     private readonly ILogger<AuthenticationService> _logger;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly SupportOpsDbContext _dbContext;
 
     public AuthenticationService(
         UserManager<ApplicationUser> userManager,
@@ -23,7 +28,8 @@ public class AuthenticationService : IAuthenticationService
         IJwtTokenGenerator jwtTokenGenerator,
         IEmailNotificationService emailNotificationService,
     ILogger<AuthenticationService> logger,
-    SignInManager<ApplicationUser> signInManager
+        SignInManager<ApplicationUser> signInManager,
+        SupportOpsDbContext dbContext
     )
     {
         _userManager = userManager;
@@ -32,6 +38,7 @@ public class AuthenticationService : IAuthenticationService
         _emailNotificationService = emailNotificationService;
         _logger = logger;
         _signInManager = signInManager;
+        _dbContext = dbContext;
     }
 
     public async Task<string?> LoginAsync(
@@ -59,7 +66,19 @@ public class AuthenticationService : IAuthenticationService
             return null;
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
+        var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        var membershipRole = await _dbContext.OrganizationUsers
+            .AsNoTracking()
+            .Where(membership => membership.UserId == user.Id &&
+                                 membership.IsActive &&
+                                 membership.Organization.Status == "Active")
+            .Select(membership => membership.OrganizationRole)
+            .SingleOrDefaultAsync();
+        if (!string.IsNullOrWhiteSpace(membershipRole) &&
+            !roles.Contains(membershipRole, StringComparer.OrdinalIgnoreCase))
+        {
+            roles.Add(membershipRole);
+        }
 
         return await _jwtTokenGenerator.GenerateTokenAsync(
             user.Id,
@@ -126,6 +145,18 @@ public class AuthenticationService : IAuthenticationService
             return result;
         }
 
+        var defaultOrganizationId = await _dbContext.Organizations
+            .Where(organization =>
+                organization.Slug == OrganizationDefaults.Slug &&
+                organization.Status == "Active")
+            .Select(organization => (int?)organization.Id)
+            .SingleOrDefaultAsync();
+        if (defaultOrganizationId is null)
+        {
+            result.Errors.Add("The default organization is not configured.");
+            return result;
+        }
+
         var user = new ApplicationUser
         {
             FirstName = firstName,
@@ -159,6 +190,14 @@ public class AuthenticationService : IAuthenticationService
             return result;
         }
 
+        _dbContext.OrganizationUsers.Add(new OrganizationUser
+        {
+            OrganizationId = defaultOrganizationId.Value,
+            UserId = user.Id,
+            OrganizationRole = OrganizationRoles.Customer,
+            IsActive = true
+        });
+        await _dbContext.SaveChangesAsync();
 
         // Send welcome email asynchronously
         try

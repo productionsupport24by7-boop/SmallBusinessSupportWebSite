@@ -22,10 +22,15 @@ public interface ITicketService
 
     Task<List<TicketResponse>> GetCustomerTicketsAsync(int customerId);
     Task<List<TicketResponse>> GetResponsibleTicketsAsync(int agentId);
+    Task<PagedResult<TicketResponse>> GetQueueAsync(
+        TicketQueueRequest request,
+        int userId,
+        string role);
 
     Task<bool> AssignTicketAsync(
     int ticketId,
     int agentId,
-    int adminUserId);
+    int adminUserId,
+    byte[] expectedRowVersion);
 
 }

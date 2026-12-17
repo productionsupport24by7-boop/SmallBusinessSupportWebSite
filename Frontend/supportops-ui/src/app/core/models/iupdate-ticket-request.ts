@@ -1,4 +1,5 @@
 export interface IupdateTicketRequest {
+  rowVersion: string;
   title?: string;
   description?: string;
   priority?: string;

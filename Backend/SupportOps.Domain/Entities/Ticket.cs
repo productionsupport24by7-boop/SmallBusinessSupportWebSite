@@ -9,6 +9,8 @@ public class Ticket
 
     public int CustomerId { get; set; }
 
+    public int? OrganizationId { get; set; }
+
     public string Title { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
@@ -35,6 +37,8 @@ public class Ticket
     public DateTime? UpdatedOn { get; set; }
 
     public DateTime? ResolvedOn { get; set; }
+
+    public byte[] RowVersion { get; set; } = [];
 
     // Ticket activity history
     public ICollection<TicketActivity> Activities { get; set; }

@@ -2,8 +2,8 @@
 
 ## Proposed sequence
 
-The master prompt requires one sprint at a time. The next proposed sprint is
-**Sprint 1 – Architecture and Foundation**.
+The master prompt requires one sprint at a time. Sprints 1–5 are implemented; the
+next proposed sprint is **Sprint 6 – Tenant-Aware Notes and Activities**.
 
 The master-prompt work should proceed in this order:
 
@@ -75,18 +75,23 @@ and test role escalation.
 
 ### Sprint 3
 
-Add Organization and OrganizationUser entities, active-organization resolution,
-tenant queries, memberships, organization management APIs, and backfill migrations.
+Implemented: organization entities and management APIs, active-membership resolution,
+tenant-scoped ticket access, and the first nullable tenant migration. The migration
+does not guess tenant ownership; startup seeding backfills a legacy ticket only when
+its customer has a verified active organization membership.
 
 ### Sprint 4
 
-Add secure invitation tokens, acceptance/expiration workflow, customer activation,
-organization support contacts, and service agreements.
+Implemented: hashed, one-time invitation tokens with a seven-day expiry, invitation
+acceptance and revocation, customer activation, organization support contacts, and
+service-agreement management with audit events.
 
 ### Sprint 5
 
-Add server-side pagination/filter/sort contracts, approved transition rules,
-row-version concurrency, and tenant/permission checks for assignment and updates.
+Implemented: tenant-scoped server-side pagination, filtering and sorting, the
+approved ticket-transition rules, row-version concurrency, and tenant/permission
+checks for assignment and updates. Angular queue controls use these server-side
+contracts and surface stale-update conflicts.
 
 ### Sprint 6
 
@@ -105,9 +110,8 @@ handling, and tenant-aware email events.
 
 ## Approval gate
 
-Broad implementation must start only after Sprint 1 is approved. This plan recommends
-starting with Sprint 1 rather than Sprint 3 or another feature because organization
-work depends on a stable foundation and permission model.
+Sprints 1–5 are implemented. Continue with Sprint 6 only after review of the current
+changes.
 
 ## Sprint 1 completion report
 
@@ -171,7 +175,74 @@ Remaining Sprint 2 items:
 - MFA enrollment and verification for privileged accounts.
 - Dedicated administrative audit-event storage; this sprint currently provides
   structured logout/security logging.
-- Full role migration for every existing `Admin` user requires an approved tenant
-  and organization mapping.
+
+## Sprint 3 completion report
+
+Status: Implemented and verified.
+
+Completed:
+
+- Added Organization, OrganizationUser, OrganizationSetting, and OrganizationAuditLog
+  entities, indexes, constraints, and EF configuration.
+- Added organization create/read/update, activate/deactivate, membership, role,
+  settings, and audit endpoints. Platform administrators manage organizations
+  platform-wide; organization administrators are restricted to their active
+  membership.
+- Enforced one organization membership per user at a time.
+- Resolved tenant scope server-side from the authenticated user and active database
+  membership; ticket APIs do not accept a client-selected organization.
+- Scoped ticket reads, writes, assignments, activities, notes, attachments, support
+  agent lookups, and notification recipients by the current organization.
+- Added a backward-compatible migration with nullable Tickets.OrganizationId. It
+  deliberately leaves all existing tickets unassigned; no default tenant is created.
+- Added an additive startup role assignment from legacy Admin to PlatformAdmin and
+  revoke existing tokens when the role is added.
+
+Verified:
+
+- Backend API build passed.
+- Full backend test suite passed (10 tests), including organization tenant-isolation
+  integration tests (2 tests).
+- EF Core reports no pending model changes after the migration snapshot update.
+
+Migration follow-up:
+
+- Verify ticket/organization references and the remaining unmapped rows before any
+  future required-OrganizationId migration.
+- Apply and verify the migration against the target SQL Server before deployment.
+
+## Sprint 4 and Sprint 5 completion report
+
+Status: Implemented and focused checks passed.
+
+Completed:
+
+- Added the organization, invitation, acceptance, and service-agreement management
+  pages, plus navigation and a public invitation acceptance page.
+- Added hashed invitation persistence, seven-day expiry, revocation, acceptance,
+  membership creation, outbox email, and organization audit records.
+- Added service-agreement create, read, update, and cancel endpoints and pages.
+- Added a paged ticket queue API with tenant, role, search, status, priority,
+  category, assignment, sorting, and page-size filters.
+- Kept the existing `GET /api/tickets/my` array contract.
+- Added ticket transition enforcement, customer-field restrictions, SQL rowversion
+  persistence, conflict responses, and stale-update handling in the UI.
+- Added focused integration coverage for tenant isolation, ticket pagination and
+  transitions, assignment authorization/concurrency, invitation acceptance/expiry,
+  and service-agreement permissions.
+
+Verified:
+
+- Backend solution build passed.
+- Sprint 4/5 integration tests passed (7 tests).
+- Ticket queue UI tests passed (3 tests).
+- Angular production build passed with existing bundle/style budget warnings.
+- EF migration and model snapshot include the invitation, agreement, ticket
+  rowversion, and queue-index changes.
+
+Deployment configuration:
+
+- Set `Frontend:BaseUrl` to the public HTTPS frontend URL. HTTP is permitted only
+  for loopback development.
 
 

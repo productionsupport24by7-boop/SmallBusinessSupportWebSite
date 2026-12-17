@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SupportOps.Infrastructure.Identity;
 using SupportOps.Domain.Entities;
+using SupportOps.Domain.Enums;
 
 namespace SupportOps.Infrastructure.Data;
 
@@ -43,12 +44,27 @@ public static class DbSeeder
             "admin@supportops.com",
             "Admin@123",
             "Admin");
-        var platformAdmin = await userManager.FindByEmailAsync(
-            "admin@supportops.com");
-        if (platformAdmin is not null &&
-            !await userManager.IsInRoleAsync(platformAdmin, "PlatformAdmin"))
+        var existingAdmins = await userManager.GetUsersInRoleAsync("Admin");
+        foreach (var existingAdmin in existingAdmins)
         {
-            await userManager.AddToRoleAsync(platformAdmin, "PlatformAdmin");
+            if (!await userManager.IsInRoleAsync(existingAdmin, "PlatformAdmin"))
+            {
+                var roleResult = await userManager.AddToRoleAsync(existingAdmin, "PlatformAdmin");
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to migrate legacy Admin role for user {existingAdmin.Id}: " +
+                        string.Join(", ", roleResult.Errors.Select(error => error.Description)));
+                }
+
+                var stampResult = await userManager.UpdateSecurityStampAsync(existingAdmin);
+                if (!stampResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to revoke legacy Admin sessions for user {existingAdmin.Id}: " +
+                        string.Join(", ", stampResult.Errors.Select(error => error.Description)));
+                }
+            }
         }
 
         await CreateUserAsync(
@@ -67,7 +83,115 @@ public static class DbSeeder
             "SupportAgent@123",
             "SupportAgent");
 
+        await SeedDefaultOrganizationAsync(context, userManager);
+        await SeedCustomerInvitationTemplateAsync(context);
         await SeedDefaultSitePagesAsync(context);
+    }
+
+    private static async Task SeedCustomerInvitationTemplateAsync(SupportOpsDbContext context)
+    {
+        if (await context.EmailTemplates.AnyAsync(
+                template => template.TemplateCode == "CUSTOMER_INVITATION"))
+        {
+            return;
+        }
+
+        context.EmailTemplates.Add(new EmailTemplate
+        {
+            TemplateCode = "CUSTOMER_INVITATION",
+            Subject = "Invitation to join {{OrganizationName}}",
+            Body = """
+                   <p>You have been invited to join {{OrganizationName}} in SupportOps.</p>
+                   <p><a href="{{InvitationUrl}}">Accept your invitation</a></p>
+                   <p>This invitation expires at {{ExpiresOn}} UTC.</p>
+                   """,
+            IsActive = true,
+            CreatedOn = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedDefaultOrganizationAsync(
+        SupportOpsDbContext context,
+        UserManager<ApplicationUser> userManager)
+    {
+        var organization = await context.Organizations
+            .SingleOrDefaultAsync(item => item.Slug == OrganizationDefaults.Slug);
+        if (organization is null)
+        {
+            var now = DateTimeOffset.UtcNow;
+            organization = new Organization
+            {
+                Name = OrganizationDefaults.Name,
+                Slug = OrganizationDefaults.Slug,
+                Status = "Active",
+                TimeZone = "UTC",
+                CreatedOn = now,
+                UpdatedOn = now
+            };
+            context.Organizations.Add(organization);
+            await context.SaveChangesAsync();
+        }
+        else if (organization.Status != "Active")
+        {
+            throw new InvalidOperationException(
+                $"The default organization '{OrganizationDefaults.Slug}' must be active.");
+        }
+
+        var existingMemberships = await context.OrganizationUsers
+            .Select(membership => membership.UserId)
+            .ToHashSetAsync();
+
+        var roleMappings = new[]
+        {
+            ("OrganizationAdmin", OrganizationRoles.OrganizationAdmin),
+            ("SupportLead", OrganizationRoles.SupportLead),
+            ("SupportAgent", OrganizationRoles.SupportAgent),
+            ("Customer", OrganizationRoles.Customer),
+            ("Admin", OrganizationRoles.OrganizationAdmin)
+        };
+
+        foreach (var (identityRole, organizationRole) in roleMappings)
+        {
+            var users = await userManager.GetUsersInRoleAsync(identityRole);
+            foreach (var user in users)
+            {
+                if (!existingMemberships.Add(user.Id))
+                {
+                    continue;
+                }
+
+                context.OrganizationUsers.Add(new OrganizationUser
+                {
+                    OrganizationId = organization.Id,
+                    UserId = user.Id,
+                    OrganizationRole = organizationRole,
+                    IsActive = true
+                });
+            }
+        }
+
+        if (context.ChangeTracker.HasChanges())
+        {
+            await context.SaveChangesAsync();
+        }
+
+        await context.Tickets
+            .Where(ticket =>
+                ticket.OrganizationId == null &&
+                context.OrganizationUsers.Any(membership =>
+                    membership.UserId == ticket.CustomerId &&
+                    membership.IsActive &&
+                    membership.Organization.Status == "Active"))
+            .ExecuteUpdateAsync(update => update.SetProperty(
+                ticket => ticket.OrganizationId,
+                ticket => context.OrganizationUsers
+                    .Where(membership =>
+                        membership.UserId == ticket.CustomerId &&
+                        membership.IsActive &&
+                        membership.Organization.Status == "Active")
+                    .Select(membership => (int?)membership.OrganizationId)
+                    .FirstOrDefault()));
     }
 
     private static async Task SeedDefaultSitePagesAsync(SupportOpsDbContext context)

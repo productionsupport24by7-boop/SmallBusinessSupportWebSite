@@ -32,41 +32,50 @@ public class EmailOutboxBackgroundService : BackgroundService
     {
         _logger.LogInformation("Email outbox worker started.");
 
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            var settings = _options.CurrentValue;
-
-            if (!settings.Enabled)
+            while (!stoppingToken.IsCancellationRequested)
             {
-                _logger.LogInformation(
-                    "Email processing is disabled.");
+                var settings = _options.CurrentValue;
 
-                await Task.Delay(
-                    TimeSpan.FromSeconds(10),
-                    stoppingToken);
+                if (!settings.Enabled)
+                {
+                    _logger.LogInformation(
+                        "Email processing is disabled.");
 
-                continue;
-            }
+                    await Task.Delay(
+                        TimeSpan.FromSeconds(10),
+                        stoppingToken);
 
-            try
-            {
-                await ProcessPendingEmailsAsync(stoppingToken);
-            }
-            catch (OperationCanceledException)
-                when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unexpected error in email outbox worker.");
-            }
+                    continue;
+                }
 
-            await Task.Delay(TimeSpan.FromSeconds(
-                Math.Max(1, settings.PollingIntervalSeconds)), stoppingToken);
+                try
+                {
+                    await ProcessPendingEmailsAsync(stoppingToken);
+                }
+                catch (OperationCanceledException)
+                    when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Unexpected error in email outbox worker.");
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(
+                    Math.Max(1, settings.PollingIntervalSeconds)), stoppingToken);
+            }
         }
-
-        _logger.LogInformation("Email outbox worker stopped.");
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogDebug("Email outbox worker cancellation requested.");
+        }
+        finally
+        {
+            _logger.LogInformation("Email outbox worker stopped.");
+        }
     }
 
     private async Task ProcessPendingEmailsAsync(

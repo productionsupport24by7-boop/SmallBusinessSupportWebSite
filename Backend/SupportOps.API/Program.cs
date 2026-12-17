@@ -85,6 +85,7 @@ builder.Services
 //removing below user repository service registrations 
 // builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+builder.Services.AddScoped<ICustomerInvitationAcceptanceService, CustomerInvitationAcceptanceService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 
@@ -103,6 +104,7 @@ builder.Services.AddScoped<ISupportAgentService, SupportAgentService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<ISupportAgentService, SupportAgentService>();
 builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection(OllamaOptions.SectionName));
+builder.Services.AddScoped<ICurrentOrganizationContext, CurrentOrganizationContext>();
 
 builder.Services.AddScoped<IAIService, OllamaAIService>();
 builder.Services.AddHttpClient<IAIService, OllamaAIService>();
@@ -210,6 +212,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors("Angular");
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<OrganizationScopeMiddleware>();
 app.UseAuthorization();
 //app.MapSwagger();
 app.MapControllers();

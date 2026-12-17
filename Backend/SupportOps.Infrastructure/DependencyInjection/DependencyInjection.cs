@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<ITicketActivityService, TicketActivityService>();
         services.AddScoped<ITicketCommunicationService, TicketCommunicationService>();
         services.AddScoped<ISiteContentService, SiteContentService>();
+        services.AddScoped<IOrganizationManagementService, OrganizationManagementService>();
 
 
         return services;

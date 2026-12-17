@@ -10,10 +10,14 @@ namespace SupportOps.Infrastructure.Services;
 public class TicketActivityService : ITicketActivityService
 {
     private readonly SupportOpsDbContext _dbContext;
+    private readonly ICurrentOrganizationContext _organizationContext;
 
-    public TicketActivityService(SupportOpsDbContext dbContext)
+    public TicketActivityService(
+        SupportOpsDbContext dbContext,
+        ICurrentOrganizationContext organizationContext)
     {
         _dbContext = dbContext;
+        _organizationContext = organizationContext;
     }
 
     public async Task RecordActivityAsync(
@@ -31,6 +35,15 @@ public class TicketActivityService : ITicketActivityService
             throw new ArgumentException(
                 "Activity type is required.",
                 nameof(activityType));
+        }
+
+        if (_organizationContext.OrganizationId is not int organizationId ||
+            !await _dbContext.Tickets.AnyAsync(
+                ticket => ticket.Id == ticketId &&
+                          ticket.OrganizationId == organizationId,
+                cancellationToken))
+        {
+            throw new UnauthorizedAccessException("Ticket is outside the active organization.");
         }
 
         var activity = new TicketActivity
@@ -54,9 +67,15 @@ public class TicketActivityService : ITicketActivityService
         int ticketId,
         CancellationToken cancellationToken = default)
     {
+        if (_organizationContext.OrganizationId is not int organizationId)
+        {
+            return [];
+        }
+
         var activities = await _dbContext.TicketActivities
             .AsNoTracking()
-            .Where(x => x.TicketId == ticketId)
+            .Where(x => x.TicketId == ticketId &&
+                        x.Ticket.OrganizationId == organizationId)
             .OrderByDescending(x => x.CreatedOn)
             .ToListAsync(cancellationToken);
 

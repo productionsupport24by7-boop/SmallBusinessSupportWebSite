@@ -30,6 +30,12 @@ public class SupportOpsDbContext
     public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
     public DbSet<SitePage> SitePages => Set<SitePage>();
     public DbSet<SitePageSection> SitePageSections => Set<SitePageSection>();
+    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<OrganizationUser> OrganizationUsers => Set<OrganizationUser>();
+    public DbSet<OrganizationSetting> OrganizationSettings => Set<OrganizationSetting>();
+    public DbSet<OrganizationAuditLog> OrganizationAuditLogs => Set<OrganizationAuditLog>();
+    public DbSet<CustomerInvitation> CustomerInvitations => Set<CustomerInvitation>();
+    public DbSet<ServiceAgreement> ServiceAgreements => Set<ServiceAgreement>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

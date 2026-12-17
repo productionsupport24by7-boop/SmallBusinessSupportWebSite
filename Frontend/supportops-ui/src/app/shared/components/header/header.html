@@ -44,6 +44,9 @@
       }
 
       @if (isLoggedIn()) {
+        @if (canManageOrganizations) {
+          <a class="nav-link" routerLink="/organizations" routerLinkActive="active" (click)="closeMenu()">Organizations</a>
+        }
         <a class="nav-link" routerLink="/tickets" routerLinkActive="active" (click)="closeMenu()">Tickets</a>
         <a class="nav-link" routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">My Profile</a>
         <button class="account-action" type="button" (click)="logout()">Logout</button>

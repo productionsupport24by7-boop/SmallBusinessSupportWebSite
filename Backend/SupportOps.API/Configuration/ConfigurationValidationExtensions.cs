@@ -16,6 +16,15 @@ public static class ConfigurationValidationExtensions
                 "Configuration value 'ConnectionStrings:DefaultConnection' is required.");
         }
 
+        var frontendBaseUrl = configuration["Frontend:BaseUrl"];
+        if (!Uri.TryCreate(frontendBaseUrl, UriKind.Absolute, out var frontendUri) ||
+            (frontendUri.Scheme != Uri.UriSchemeHttps &&
+             !(frontendUri.Scheme == Uri.UriSchemeHttp && frontendUri.IsLoopback)))
+        {
+            throw new InvalidOperationException(
+                "Configuration value 'Frontend:BaseUrl' must be an absolute HTTPS URL (HTTP is allowed for localhost development).");
+        }
+
         services
             .AddOptions<JwtSettings>()
             .Bind(configuration.GetSection("Jwt"))

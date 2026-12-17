@@ -7,6 +7,16 @@ namespace SupportOps.Application.Services;
 
 public class TicketService : ITicketService
 {
+    private static readonly IReadOnlyDictionary<string, string[]> AllowedTransitions =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Open"] = ["In Progress", "Pending", "Resolved", "Closed"],
+            ["In Progress"] = ["Pending", "Resolved", "Closed"],
+            ["Pending"] = ["In Progress", "Resolved", "Closed"],
+            ["Resolved"] = ["Open", "Closed"],
+            ["Closed"] = []
+        };
+
     private readonly ITicketRepository _ticketRepository;
     private readonly ITicketActivityService _ticketActivityService;
     private readonly ITicketCommunicationService _ticketCommunicationService;
@@ -74,8 +84,8 @@ public class TicketService : ITicketService
             return null;
         }
 
-        // Admin can access all tickets.
-        if (role == "Admin")
+        if (role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
+            role.Equals("SupportLead", StringComparison.OrdinalIgnoreCase))
         {
             return MapToResponse(ticket);
         }
@@ -106,6 +116,10 @@ public class TicketService : ITicketService
     string role)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.RowVersion is null)
+        {
+            throw new ArgumentException("A row-version value is required.");
+        }
 
         // Validate input.
         if (request.Title != null &&
@@ -171,14 +185,20 @@ public class TicketService : ITicketService
         if (ticket == null)
             return false;
 
-        bool isAdmin = role.Equals(
-            "Admin", StringComparison.OrdinalIgnoreCase);
+        bool isAdmin =
+            role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
+            role.Equals("SupportLead", StringComparison.OrdinalIgnoreCase);
 
         bool isAgent = role.Equals(
             "SupportAgent", StringComparison.OrdinalIgnoreCase);
 
         bool isCustomer = role.Equals(
             "Customer", StringComparison.OrdinalIgnoreCase);
+
+        if (request.AssignedToUserId is not null)
+        {
+            return false;
+        }
 
         // Customers can only update their own open tickets.
         if (isCustomer)
@@ -190,9 +210,11 @@ public class TicketService : ITicketService
                 return false;
             }
 
-            // Customers cannot change operational or resolution fields.
+            // Customers may only edit ticket title and description.
             if (request.Status != null ||
-                string.IsNullOrEmpty(request.ResolutionDescription) == false)
+                request.Priority is not null ||
+                request.Category is not null ||
+                request.ResolutionDescription is not null)
             {
                 return false;
             }
@@ -280,14 +302,32 @@ public class TicketService : ITicketService
             ticket.Category = request.Category.Trim();
         }
 
-        // Only Admin and assigned SupportAgent can change status.
+        // Only organization managers and assigned agents can change operational fields.
         if (isAdmin || isAgent)
         {
-            string newStatus = request.Status?.Trim() ?? ticket.Status;
+            var newStatus = request.Status is null
+                ? ticket.Status
+                : allowedStatuses.Single(
+                    status => string.Equals(
+                        status,
+                        request.Status.Trim(),
+                        StringComparison.OrdinalIgnoreCase));
+
+            var statusChanged = !string.Equals(
+                ticket.Status,
+                newStatus,
+                StringComparison.OrdinalIgnoreCase);
+            if (statusChanged &&
+                (!AllowedTransitions.TryGetValue(ticket.Status, out var allowedNextStatuses) ||
+                 !allowedNextStatuses.Contains(newStatus, StringComparer.OrdinalIgnoreCase)))
+            {
+                throw new ArgumentException(
+                    $"The transition from '{ticket.Status}' to '{newStatus}' is not allowed.");
+            }
 
             bool isBeingResolved =
                 newStatus.Equals("Resolved", StringComparison.OrdinalIgnoreCase) &&
-                !ticket.Status.Equals("Resolved", StringComparison.OrdinalIgnoreCase);
+                statusChanged;
 
             // Require a resolution description when resolving a ticket.
             if (isBeingResolved &&
@@ -297,7 +337,7 @@ public class TicketService : ITicketService
                     "Resolution description is required when resolving a ticket.");
             }
 
-            if (request.Status != null)
+            if (statusChanged)
             {
                 TrackChange(
                     changes,
@@ -310,7 +350,7 @@ public class TicketService : ITicketService
 
 
             if (request.ResolutionDescription != null &&
-    !newStatus.Equals("Resolved", StringComparison.OrdinalIgnoreCase))
+                !newStatus.Equals("Resolved", StringComparison.OrdinalIgnoreCase))
             {
                 throw new ArgumentException(
                     "Resolution description can only be added to a resolved ticket.");
@@ -328,16 +368,13 @@ public class TicketService : ITicketService
                     request.ResolutionDescription.Trim();
             }
 
-            if (ticket.Status.Equals(
-                "Resolved", StringComparison.OrdinalIgnoreCase))
+            if (newStatus.Equals("Resolved", StringComparison.OrdinalIgnoreCase))
             {
                 ticket.ResolvedOn ??= DateTime.UtcNow;
                 ticket.ResolvedByUserId ??= userId;
             }
-            else if (!ticket.Status.Equals(
-                "Closed", StringComparison.OrdinalIgnoreCase))
+            else if (newStatus.Equals("Open", StringComparison.OrdinalIgnoreCase))
             {
-                // Clear current resolution details if the ticket is reopened.
                 if (ticket.ResolutionDescription != null)
                 {
                     TrackChange(
@@ -360,7 +397,7 @@ public class TicketService : ITicketService
         ticket.UpdatedOn = DateTime.UtcNow;
         ticket.UpdatedByUserId = userId;
 
-        bool updated = await _ticketRepository.UpdateAsync(ticket);
+        bool updated = await _ticketRepository.UpdateAsync(ticket, request.RowVersion);
 
         if (!updated)
             return false;
@@ -419,7 +456,8 @@ public class TicketService : ITicketService
             ResolvedByUserId = ticket.ResolvedByUserId,
             CreatedOn = ticket.CreatedOn,
             UpdatedOn = ticket.UpdatedOn,
-            ResolvedOn = ticket.ResolvedOn
+            ResolvedOn = ticket.ResolvedOn,
+            RowVersion = ticket.RowVersion
         };
     }
 
@@ -441,6 +479,21 @@ public class TicketService : ITicketService
             .Select(MapToResponse)
             .ToList();
 
+    }
+
+    public async Task<PagedResult<TicketResponse>> GetQueueAsync(
+        TicketQueueRequest request,
+        int userId,
+        string role)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var page = await _ticketRepository.GetQueueAsync(request, userId, role);
+        return new PagedResult<TicketResponse>(
+            page.Items.Select(MapToResponse).ToArray(),
+            page.PageNumber,
+            page.PageSize,
+            page.TotalCount,
+            page.TotalPages);
     }
 
     private static void ValidateCreateRequest(
@@ -491,7 +544,8 @@ public class TicketService : ITicketService
     public async Task<bool> AssignTicketAsync(
      int ticketId,
      int agentId,
-     int adminUserId)
+     int adminUserId,
+     byte[] expectedRowVersion)
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
 
@@ -507,7 +561,7 @@ public class TicketService : ITicketService
         ticket.UpdatedByUserId = adminUserId;
         ticket.UpdatedOn = DateTime.UtcNow;
 
-        bool updated = await _ticketRepository.UpdateAsync(ticket);
+        bool updated = await _ticketRepository.UpdateAsync(ticket, expectedRowVersion);
 
         if (!updated)
             return false;

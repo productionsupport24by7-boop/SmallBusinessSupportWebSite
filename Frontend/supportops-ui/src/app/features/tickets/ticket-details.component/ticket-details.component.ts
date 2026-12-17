@@ -49,6 +49,7 @@ export class TicketDetailsComponent implements OnInit {
 
   errorMessage = '';
   successMessage = '';
+  concurrencyConflict = false;
 
   editForm = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -64,8 +65,23 @@ export class TicketDetailsComponent implements OnInit {
   });
 
   get isStaff(): boolean {
-    const role = this.authService.getRole()?.toLowerCase();
-    return role === 'admin' || role === 'supportagent';
+    return this.authService.hasAnyRole([
+      'OrganizationAdmin',
+      'SupportLead',
+      'SupportAgent',
+    ]);
+  }
+
+  get availableStatuses(): string[] {
+    const status = this.ticket()?.status;
+    const transitions: Record<string, string[]> = {
+      Open: ['In Progress', 'Pending', 'Resolved', 'Closed'],
+      'In Progress': ['Pending', 'Resolved', 'Closed'],
+      Pending: ['In Progress', 'Resolved', 'Closed'],
+      Resolved: ['Open', 'Closed'],
+      Closed: [],
+    };
+    return status ? [status, ...(transitions[status] ?? [])] : [];
   }
 
   get canEdit(): boolean {
@@ -73,13 +89,12 @@ export class TicketDetailsComponent implements OnInit {
 
     if (!currentTicket) return false;
 
-    const role = this.authService.getRole()?.toLowerCase();
-
-    if (role === 'admin' || role === 'supportagent') {
+    if (this.isStaff) {
       return true;
     }
 
-    return role === 'customer' && currentTicket.status.toLowerCase() === 'open';
+    return this.authService.hasRole('Customer') &&
+      currentTicket.status.toLowerCase() === 'open';
   }
 
   ngOnInit(): void {
@@ -169,7 +184,7 @@ export class TicketDetailsComponent implements OnInit {
                 apiError?.message || apiError?.title || 'Please check the submitted information.';
             }
           } else if (error.status === 403 || error.status === 404) {
-            this.errorMessage = 'You are not authorized to update this ticket.';
+            this.errorMessage = 'You are not authorized to view this ticket.';
           } else {
             this.errorMessage = 'Unable to update ticket. Please try again.';
           }
@@ -193,6 +208,7 @@ export class TicketDetailsComponent implements OnInit {
     this.editing.set(true);
     this.errorMessage = '';
     this.successMessage = '';
+    this.concurrencyConflict = false;
   }
 
   cancelEdit(): void {
@@ -213,18 +229,14 @@ export class TicketDetailsComponent implements OnInit {
     this.errorMessage = '';
 
     const request: IupdateTicketRequest = {
+      rowVersion: currentTicket.rowVersion,
       title: this.editForm.controls.title.value,
       description: this.editForm.controls.description.value,
-      priority: this.editForm.controls.priority.value,
-      category: this.editForm.controls.category.value,
-      //status: this.editForm.controls.status.value,
-      //resolutionDescription: this.editForm.controls.resolutionDescription.value,
     };
 
-    // Only Admin and SupportAgent can change status.
-    const role = this.authService.getRole()?.toLowerCase();
-
-    if (role === 'admin' || role === 'supportagent') {
+    if (this.isStaff) {
+      request.priority = this.editForm.controls.priority.value;
+      request.category = this.editForm.controls.category.value;
       request.status = this.editForm.controls.status.value;
       if (request.status === 'Resolved') {
         request.resolutionDescription = this.editForm.controls.resolutionDescription.value.trim();
@@ -238,6 +250,7 @@ export class TicketDetailsComponent implements OnInit {
         next: () => {
           this.editing.set(false);
           this.successMessage = 'Ticket updated successfully.';
+          this.concurrencyConflict = false;
 
           this.loadTicket(currentTicket.id);
         },
@@ -254,6 +267,10 @@ export class TicketDetailsComponent implements OnInit {
               this.errorMessage =
                 apiError?.message || apiError?.title || 'Please check the submitted information.';
             }
+          } else if (error.status === 409) {
+            this.concurrencyConflict = true;
+            this.errorMessage =
+              'This ticket was updated by someone else. Reload the latest version before saving again.';
           } else if (error.status === 403 || error.status === 404) {
             this.errorMessage = 'You are not authorized to update this ticket.';
           } else {
@@ -261,6 +278,15 @@ export class TicketDetailsComponent implements OnInit {
           }
         },
       });
+  }
+
+  reloadLatest(): void {
+    const currentTicket = this.ticket();
+    if (!currentTicket) return;
+
+    this.editing.set(false);
+    this.concurrencyConflict = false;
+    this.loadTicket(currentTicket.id);
   }
 
   loadTicketActivities(ticketId: number): void {

@@ -18,6 +18,13 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.HasIndex(t => t.TicketNumber)
             .IsUnique();
 
+        builder.HasIndex(t => new { t.OrganizationId, t.CreatedOn });
+        builder.HasIndex(t => new { t.OrganizationId, t.Status, t.CreatedOn });
+        builder.HasIndex(t => new { t.OrganizationId, t.Priority, t.CreatedOn });
+        builder.HasIndex(t => new { t.OrganizationId, t.Category, t.CreatedOn });
+        builder.HasIndex(t => new { t.OrganizationId, t.AssignedToUserId, t.CreatedOn });
+        builder.Property(t => t.RowVersion).IsRowVersion();
+
         builder.Property(t => t.Title)
             .HasMaxLength(200)
             .IsRequired();
@@ -57,6 +64,11 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(t => t.AssignedToUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Organization>()
+            .WithMany()
+            .HasForeignKey(t => t.OrganizationId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

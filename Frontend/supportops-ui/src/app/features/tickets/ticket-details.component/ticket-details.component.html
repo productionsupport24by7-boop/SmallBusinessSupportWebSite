@@ -8,7 +8,12 @@
     <div class="loading">Loading ticket...</div>
   }
   @if (errorMessage) {
-    <div class="error-message">{{ errorMessage }}</div>
+    <div class="error-message">
+      {{ errorMessage }}
+      @if (concurrencyConflict) {
+        <button type="button" class="cancel-button" (click)="reloadLatest()">Reload ticket</button>
+      }
+    </div>
   }
   @if (successMessage) {
     <div class="success-message">{{ successMessage }}</div>
@@ -89,6 +94,7 @@
               <small class="validation-error">Description is required and must not exceed 5000 characters.</small>
             }
           </div>
+          @if (isStaff) {
           <div class="form-group">
             <label for="priority">Priority</label>
             <select id="priority" formControlName="priority">
@@ -109,21 +115,18 @@
               <option value="Infrastructure">Infrastructure</option>
             </select>
           </div>
+          }
           @if (isStaff) {
             <div class="form-group">
               <label for="status">Status</label>
               <select id="status" formControlName="status" (change)="onStatusChange()">
-                <option value="Open">Open</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Pending">Pending</option>
-                <option value="Resolved">Resolved</option>
-                <option value="Closed">Closed</option>
+                @for (status of availableStatuses; track status) {
+                  <option [value]="status">{{ status }}</option>
+                }
               </select>
             </div>
           }
-          @if (authService.getRole()?.toLowerCase() === 'admin' ||
-               (authService.getRole()?.toLowerCase() === 'supportagent' &&
-                editForm.controls.status.value === 'Resolved')) {
+          @if (isStaff && editForm.controls.status.value === 'Resolved') {
             <div class="form-group">
               <label for="resolutionDescription">Resolution Details <span class="required">*</span></label>
               <textarea

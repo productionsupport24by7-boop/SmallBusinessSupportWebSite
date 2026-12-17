@@ -16,8 +16,25 @@ import { ProfileComponent } from './features/profile/profile';
 import { ChangePasswordComponent } from './features/change-password/change-password';
 import { SitePageComponent } from './features/site-content/site-page/site-page';
 import { AdminSiteContentComponent } from './features/site-content/admin-site-content/admin-site-content';
+import { OrganizationListComponent } from './features/organizations/organization-list';
+import { OrganizationDetailComponent } from './features/organizations/organization-detail';
+import { AcceptInvitationComponent } from './features/organizations/accept-invitation';
 
 export const routes: Routes = [
+  {
+    path: 'organizations',
+    component: OrganizationListComponent,
+    canActivate: [roleGuard(['PlatformAdmin', 'OrganizationAdmin', 'Admin'])],
+  },
+  {
+    path: 'organizations/:id',
+    component: OrganizationDetailComponent,
+    canActivate: [roleGuard(['PlatformAdmin', 'OrganizationAdmin', 'Admin'])],
+  },
+  {
+    path: 'accept-invitation',
+    component: AcceptInvitationComponent,
+  },
   {
     path: 'admin/site-content',
     component: AdminSiteContentComponent,
@@ -45,18 +62,24 @@ export const routes: Routes = [
   {
     path: 'tickets/:id',
     component: TicketDetailsComponent,
-    canActivate: [roleGuard(['Admin', 'SupportAgent', 'Customer'])],
+    canActivate: [
+      roleGuard(['Admin', 'OrganizationAdmin', 'SupportLead', 'SupportAgent', 'Customer']),
+    ],
   },
   {
     path: 'tickets',
     component: TicketList,
-    canActivate: [roleGuard(['Admin', 'SupportAgent', 'Customer'])],
+    canActivate: [
+      roleGuard(['Admin', 'OrganizationAdmin', 'SupportLead', 'SupportAgent', 'Customer']),
+    ],
     //canActivate: [roleGuard(['Customer'])],
   },
   {
     path: 'customer/tickets/create',
     component: CreateTicketComponent,
-    canActivate: [roleGuard(['Admin', 'SupportAgent', 'Customer'])],
+    canActivate: [
+      roleGuard(['Admin', 'OrganizationAdmin', 'SupportLead', 'SupportAgent', 'Customer']),
+    ],
   },
   {
     path: 'profile',

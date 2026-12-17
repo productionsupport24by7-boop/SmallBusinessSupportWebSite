@@ -20,17 +20,20 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ITicketAttachmentStorage _storage;
     private readonly ITicketActivityService _activityService;
+    private readonly ICurrentOrganizationContext _organizationContext;
 
     public TicketCommunicationService(
         SupportOpsDbContext context,
         UserManager<ApplicationUser> userManager,
         ITicketAttachmentStorage storage,
-        ITicketActivityService activityService)
+        ITicketActivityService activityService,
+        ICurrentOrganizationContext organizationContext)
     {
         _context = context;
         _userManager = userManager;
         _storage = storage;
         _activityService = activityService;
+        _organizationContext = organizationContext;
     }
 
     public async Task<IReadOnlyList<TicketNoteResponse>?> GetNotesAsync(
@@ -238,8 +241,13 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     public async Task QueueTicketEventAsync(
         int ticketId, string eventName, string summary, bool internalOnly = false)
     {
+        if (_organizationContext.OrganizationId is not int organizationId)
+        {
+            throw new UnauthorizedAccessException("An active organization membership is required.");
+        }
+
         var ticket = await _context.Tickets.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == ticketId);
+            .FirstOrDefaultAsync(x => x.Id == ticketId && x.OrganizationId == organizationId);
         if (ticket is null)
         {
             throw new InvalidOperationException($"Ticket {ticketId} was not found for notification.");
@@ -261,8 +269,16 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
             }
         }
 
-        recipients.AddRange((await _userManager.GetUsersInRoleAsync("Admin"))
-            .Where(x => x.IsActive));
+        var organizationStaffIds = await _context.OrganizationUsers
+            .Where(membership => membership.OrganizationId == organizationId &&
+                                 membership.IsActive &&
+                                 (membership.OrganizationRole == "OrganizationAdmin" ||
+                                  membership.OrganizationRole == "SupportLead"))
+            .Select(membership => membership.UserId)
+            .ToListAsync();
+        recipients.AddRange(await _context.Users
+            .Where(user => organizationStaffIds.Contains(user.Id) && user.IsActive)
+            .ToListAsync());
 
         var subject = $"[{ticket.TicketNumber}] {eventName}";
         var encodedSummary = HtmlEncoder.Default.Encode(summary);
@@ -297,14 +313,21 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     private async Task<Ticket?> GetAuthorizedTicketAsync(
         int ticketId, int userId, string role, CancellationToken cancellationToken)
     {
+        if (_organizationContext.OrganizationId is not int organizationId)
+        {
+            return null;
+        }
+
         var ticket = await _context.Tickets.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == ticketId, cancellationToken);
+            .FirstOrDefaultAsync(
+                x => x.Id == ticketId && x.OrganizationId == organizationId,
+                cancellationToken);
         if (ticket is null)
         {
             return null;
         }
 
-        if (role.Equals("Admin", StringComparison.OrdinalIgnoreCase) ||
+        if (IsOrganizationStaff(role) ||
             (role.Equals("Customer", StringComparison.OrdinalIgnoreCase) && ticket.CustomerId == userId) ||
             (role.Equals("SupportAgent", StringComparison.OrdinalIgnoreCase) && ticket.AssignedToUserId == userId))
         {
@@ -328,8 +351,12 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     }
 
     private static bool IsStaff(string role) =>
-        role.Equals("Admin", StringComparison.OrdinalIgnoreCase) ||
+        IsOrganizationStaff(role) ||
         role.Equals("SupportAgent", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsOrganizationStaff(string role) =>
+        role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
+        role.Equals("SupportLead", StringComparison.OrdinalIgnoreCase);
 
     private static PreparedUpload ValidateUpload(TicketAttachmentUpload upload)
     {

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Ticket } from '../models/ticket';
 import { CreateTicketRequest } from '../models/icreate-ticket-request';
@@ -8,6 +9,7 @@ import { SupportAgent } from '../models/isupport-agent';
 import { TicketActivity } from '../models/iticket-activity.model';
 import { TicketNote } from '../models/ticket-note';
 import { TicketAttachment } from '../models/ticket-attachment';
+import { TicketQueueRequest, TicketQueueResult } from '../models/ticket-queue';
 import { AIAgentResponse } from '../models/ai-agent-response';
 import { API_BASE_URL } from './api-base-url';
 
@@ -23,6 +25,23 @@ export class TicketService {
 
   getMyTickets(): Observable<Ticket[]> {
     return this.http.get<Ticket[]>(`${this.apiUrl}/my`);
+  }
+
+  getQueue(request: TicketQueueRequest): Observable<TicketQueueResult> {
+    let params = new HttpParams()
+      .set('pageNumber', request.pageNumber)
+      .set('pageSize', request.pageSize)
+      .set('sortBy', request.sortBy)
+      .set('sortDirection', request.sortDirection);
+
+    if (request.search) params = params.set('search', request.search);
+    if (request.status) params = params.set('status', request.status);
+    if (request.priority) params = params.set('priority', request.priority);
+    if (request.category) params = params.set('category', request.category);
+    if (request.assigned) params = params.set('assigned', true);
+    if (request.unassigned) params = params.set('unassigned', true);
+
+    return this.http.get<TicketQueueResult>(`${this.apiUrl}/queue`, { params });
   }
 
   askTicketAgent(message: string): Observable<AIAgentResponse> {
@@ -45,8 +64,11 @@ export class TicketService {
   }
 
   // Assign or reassign a ticket. Admin only.
-  assignTicket(ticketId: number, agentId: number): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/${ticketId}/assign`, { assignedToUserId: agentId });
+  assignTicket(ticketId: number, agentId: number, rowVersion: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/${ticketId}/assign`, {
+      assignedToUserId: agentId,
+      rowVersion,
+    });
   }
   getTicketActivities(ticketId: number): Observable<TicketActivity[]> {
     return this.http.get<TicketActivity[]>(`${this.apiUrl}/${ticketId}/activities`);

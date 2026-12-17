@@ -81,6 +81,10 @@ export class Header implements OnInit {
     ]);
   }
 
+  get canManageOrganizations(): boolean {
+    return this.authService.hasAnyRole(['Admin', 'OrganizationAdmin', 'PlatformAdmin']);
+  }
+
   toggleAuth() {
     if (this.isLoggedIn()) {
       this.logout();

@@ -14,4 +14,6 @@ public class UpdateTicketRequest
 
     public int? AssignedToUserId { get; set; }
     public string? ResolutionDescription { get; set;  }
+
+    public byte[]? RowVersion { get; set; }
 }

@@ -42,47 +42,7 @@
     </div>
   }
 
-  @if (showEmptyState) {
-    <div class="empty">
-      <h3>No tickets found</h3>
-      <p>
-        {{
-          isAdmin
-            ? 'There are currently no support tickets.'
-            : 'You have not submitted any support tickets yet.'
-        }}
-      </p>
-    </div>
-  }
-
-  @if (hasTickets) {
-    <section class="queue-overview" aria-label="Ticket queue overview">
-      <button type="button" class="summary-card" [class.selected]="statusFilter === 'Open'"
-        (click)="setStatusFilter('Open')" [attr.aria-pressed]="statusFilter === 'Open'">
-        <span>Open</span><strong>{{ ticketCounts.open }}</strong>
-      </button>
-      <button type="button" class="summary-card" [class.selected]="statusFilter === 'In Progress'"
-        (click)="setStatusFilter('In Progress')" [attr.aria-pressed]="statusFilter === 'In Progress'">
-        <span>In progress</span><strong>{{ ticketCounts.inProgress }}</strong>
-      </button>
-      <button type="button" class="summary-card" [class.selected]="statusFilter === 'Pending'"
-        (click)="setStatusFilter('Pending')" [attr.aria-pressed]="statusFilter === 'Pending'">
-        <span>Pending</span><strong>{{ ticketCounts.pending }}</strong>
-      </button>
-      <button type="button" class="summary-card" [class.selected]="priorityFilter === 'Critical'"
-        (click)="priorityFilter = priorityFilter === 'Critical' ? 'All' : 'Critical'"
-        [attr.aria-pressed]="priorityFilter === 'Critical'">
-        <span>Critical priority</span><strong>{{ ticketCounts.critical }}</strong>
-      </button>
-      @if (isAdmin) {
-        <button type="button" class="summary-card" [class.selected]="assignmentFilter === 'Unassigned'"
-          (click)="assignmentFilter = assignmentFilter === 'Unassigned' ? 'All' : 'Unassigned'"
-          [attr.aria-pressed]="assignmentFilter === 'Unassigned'">
-          <span>Unassigned</span><strong>{{ ticketCounts.unassigned }}</strong>
-        </button>
-      }
-    </section>
-
+  @if (!loading()) {
     <section class="ticket-filters" aria-label="Search and filter tickets">
       <label class="search-filter">
         <span>Search tickets</span>
@@ -133,20 +93,50 @@
           </select>
         </label>
       }
+      <label>
+        <span>Sort by</span>
+        <select [value]="sortBy" (change)="onSortChange($event, 'sortBy')">
+          <option value="createdOn">Created</option>
+          <option value="updatedOn">Updated</option>
+          <option value="priority">Priority</option>
+          <option value="status">Status</option>
+          <option value="ticketNumber">Ticket number</option>
+        </select>
+      </label>
+      <label>
+        <span>Direction</span>
+        <select [value]="sortDirection" (change)="onSortChange($event, 'sortDirection')">
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </label>
       <button type="button" class="btn reset-button" (click)="resetFilters()">Clear filters</button>
     </section>
+  }
 
-    <p class="result-count" aria-live="polite">
-      Showing {{ filteredTickets.length }} of {{ tickets.length }} tickets
-    </p>
-
-    @if (filteredTickets.length === 0) {
-      <div class="empty filtered-empty">
-        <h3>No matching tickets</h3>
-        <p>Try changing your search or filters.</p>
+  @if (!loading() && totalCount === 0 && !errorMessage) {
+    <div class="empty filtered-empty">
+      <h3>{{ hasActiveFilters
+        ? 'No matching tickets'
+        : 'No tickets found' }}</h3>
+      <p>
+        {{ hasActiveFilters
+          ? 'Try changing your search or filters.'
+          : isAdmin
+            ? 'There are currently no support tickets.'
+            : 'You have not submitted any support tickets yet.' }}
+      </p>
+      @if (hasActiveFilters) {
         <button type="button" class="btn btn-primary" (click)="resetFilters()">Clear filters</button>
-      </div>
-    } @else {
+      }
+    </div>
+  }
+
+  @if (!loading() && filteredTickets.length > 0) {
+    <p class="result-count" aria-live="polite">
+      Showing {{ (pageNumber - 1) * pageSize + 1 }}–{{ (pageNumber - 1) * pageSize + filteredTickets.length }}
+      of {{ totalCount }} tickets
+    </p>
       <div class="table-wrapper">
         <table>
           <thead>
@@ -225,6 +215,16 @@
           </tbody>
         </table>
       </div>
-    }
+
+    <nav class="pagination" aria-label="Ticket queue pages">
+      <button type="button" class="btn" (click)="goToPage(pageNumber - 1)" [disabled]="pageNumber <= 1">
+        Previous
+      </button>
+      <span>Page {{ pageNumber }} of {{ totalPages }}</span>
+      <button type="button" class="btn" (click)="goToPage(pageNumber + 1)"
+        [disabled]="pageNumber >= totalPages">
+        Next
+      </button>
+    </nav>
   }
 </div>
