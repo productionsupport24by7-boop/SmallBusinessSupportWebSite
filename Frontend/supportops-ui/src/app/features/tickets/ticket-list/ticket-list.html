@@ -1,0 +1,230 @@
+<div class="ticket-container">
+  <div class="ticket-header">
+    <div>
+      <h2>{{ isAdmin ? 'Ticket Management' : 'My Tickets' }}</h2>
+      <p>
+        {{
+          isAdmin
+            ? 'View, manage, and assign customer support tickets.'
+            : 'View and track your support requests.'
+        }}
+      </p>
+    </div>
+
+    @if (!isAdmin) {
+      <button type="button" class="btn btn-primary" (click)="createTicket()">Create Ticket</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="loading">Loading tickets...</div>
+  }
+
+  @if (agentsLoading()) {
+    <div class="loading">Loading Support Agents...</div>
+  }
+
+  @if (errorMessage) {
+    <div class="error">
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (assignmentError) {
+    <div class="error">
+      {{ assignmentError }}
+    </div>
+  }
+
+  @if (assignmentSuccess) {
+    <div class="success">
+      {{ assignmentSuccess }}
+    </div>
+  }
+
+  @if (!loading()) {
+    <section class="ticket-filters" aria-label="Search and filter tickets">
+      <label class="search-filter">
+        <span>Search tickets</span>
+        <input type="search" [value]="searchTerm"
+          (input)="onSearchChange($event)"
+          placeholder="Ticket number, title, description, or category" />
+      </label>
+      <label>
+        <span>Status</span>
+        <select [value]="statusFilter" (change)="onFilterChange('status', $event)">
+          <option>All</option>
+          <option>Open</option>
+          <option>In Progress</option>
+          <option>Pending</option>
+          <option>Resolved</option>
+          <option>Closed</option>
+        </select>
+      </label>
+      <label>
+        <span>Priority</span>
+        <select [value]="priorityFilter" (change)="onFilterChange('priority', $event)">
+          <option>All</option>
+          <option>Critical</option>
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option>
+        </select>
+      </label>
+      <label>
+        <span>Category</span>
+        <select [value]="categoryFilter" (change)="onFilterChange('category', $event)">
+          <option>All</option>
+          <option>Technical</option>
+          <option>Application</option>
+          <option>Database</option>
+          <option>Access</option>
+          <option>Infrastructure</option>
+          <option>Other</option>
+        </select>
+      </label>
+      @if (isAdmin) {
+        <label>
+          <span>Assignment</span>
+          <select [value]="assignmentFilter" (change)="onFilterChange('assignment', $event)">
+            <option>All</option>
+            <option>Assigned</option>
+            <option>Unassigned</option>
+          </select>
+        </label>
+      }
+      <label>
+        <span>Sort by</span>
+        <select [value]="sortBy" (change)="onSortChange($event, 'sortBy')">
+          <option value="createdOn">Created</option>
+          <option value="updatedOn">Updated</option>
+          <option value="priority">Priority</option>
+          <option value="status">Status</option>
+          <option value="ticketNumber">Ticket number</option>
+        </select>
+      </label>
+      <label>
+        <span>Direction</span>
+        <select [value]="sortDirection" (change)="onSortChange($event, 'sortDirection')">
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </label>
+      <button type="button" class="btn reset-button" (click)="resetFilters()">Clear filters</button>
+    </section>
+  }
+
+  @if (!loading() && totalCount === 0 && !errorMessage) {
+    <div class="empty filtered-empty">
+      <h3>{{ hasActiveFilters
+        ? 'No matching tickets'
+        : 'No tickets found' }}</h3>
+      <p>
+        {{ hasActiveFilters
+          ? 'Try changing your search or filters.'
+          : isAdmin
+            ? 'There are currently no support tickets.'
+            : 'You have not submitted any support tickets yet.' }}
+      </p>
+      @if (hasActiveFilters) {
+        <button type="button" class="btn btn-primary" (click)="resetFilters()">Clear filters</button>
+      }
+    </div>
+  }
+
+  @if (!loading() && filteredTickets.length > 0) {
+    <p class="result-count" aria-live="polite">
+      Showing {{ (pageNumber - 1) * pageSize + 1 }}–{{ (pageNumber - 1) * pageSize + filteredTickets.length }}
+      of {{ totalCount }} tickets
+    </p>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Actions</th>
+              <th>Ticket</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Created</th>
+
+              @if (isAdmin) {
+                <th>Assigned Agent</th>
+                <th>Assignment</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (ticket of filteredTickets; track ticket.id) {
+              <tr>
+                <td>
+                  <button type="button" class="btn btn-primary" (click)="viewDetails(ticket)">
+                    View Details
+                  </button>
+                </td>
+
+                <td><strong>{{ ticket.ticketNumber }}</strong></td>
+                <td>{{ ticket.title }}</td>
+                <td>
+                  <span class="priority" [ngClass]="ticket.priority.toLowerCase()">
+                    {{ ticket.priority }}
+                  </span>
+                </td>
+                <td>{{ ticket.category }}</td>
+                <td><span class="status">{{ ticket.status }}</span></td>
+                <td>{{ ticket.createdOn | date: 'medium' }}</td>
+
+                @if (isAdmin) {
+                  <td>{{ getAgentName(ticket.assignedToUserId) }}</td>
+                  <td>
+                    <div class="assignment-control">
+                      <select
+                        [value]="selectedAgentIds[ticket.id] ?? ''"
+                        (change)="onAgentSelectionChange(ticket.id, $event)"
+                        [disabled]="agentsLoading()"
+                      >
+                        <option value="">Select Agent</option>
+                        @for (agent of supportAgents; track agent.id) {
+                          <option [value]="agent.id">
+                            {{ agent.firstName }} {{ agent.lastName }}
+                          </option>
+                        }
+                      </select>
+
+                      <button
+                        type="button"
+                        class="btn btn-assign"
+                        [disabled]="isAssignDisabled(ticket)"
+                        (click)="assignTicket(ticket)"
+                      >
+                        {{
+                          assigningTicketId() === ticket.id
+                            ? 'Saving...'
+                            : ticket.assignedToUserId
+                              ? 'Reassign'
+                              : 'Assign'
+                        }}
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    <nav class="pagination" aria-label="Ticket queue pages">
+      <button type="button" class="btn" (click)="goToPage(pageNumber - 1)" [disabled]="pageNumber <= 1">
+        Previous
+      </button>
+      <span>Page {{ pageNumber }} of {{ totalPages }}</span>
+      <button type="button" class="btn" (click)="goToPage(pageNumber + 1)"
+        [disabled]="pageNumber >= totalPages">
+        Next
+      </button>
+    </nav>
+  }
+</div>

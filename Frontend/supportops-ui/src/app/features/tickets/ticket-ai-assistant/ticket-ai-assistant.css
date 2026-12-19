@@ -1,0 +1,93 @@
+.ai-assistant {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.ai-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.ai-heading h3,
+.ai-answer h4 {
+  margin: 0 0 8px;
+}
+
+.ai-heading p,
+.ai-disclaimer {
+  color: #475569;
+  margin: 0 0 14px;
+}
+
+.ai-badge {
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ai-assistant label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.ai-assistant textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.ai-button {
+  margin-top: 10px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #4338ca;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.ai-answer {
+  margin-top: 16px;
+  padding: 14px;
+  border-left: 4px solid #4f46e5;
+  background: white;
+  white-space: pre-wrap;
+}
+
+.ai-answer p {
+  margin: 8px 0;
+}
+
+.ai-answer small,
+.ai-disclaimer {
+  font-size: 0.85rem;
+}
+
+.ai-error {
+  color: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .ai-heading {
+    flex-direction: column;
+  }
+}

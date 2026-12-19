@@ -24,7 +24,11 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/material-theme.scss", "src/styles.css"],
+            "styles": [
+              "src/material-theme.scss",
+              "src/styles.css",
+              "src/app/features/organizations/organization-detail-global.scss"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
@@ -65,7 +69,8 @@
               "buildTarget": "supportops-ui:build:production"
             },
             "development": {
-              "buildTarget": "supportops-ui:build:development"
+              "buildTarget": "supportops-ui:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

@@ -1,39 +1,95 @@
-import { Component,inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatButtonModule } from '@angular/material/button';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../core/services/auth';
-import { NgIf } from "../../../../../node_modules/@angular/common/types/_common_module-chunk";
-
+import { SitePage } from '../../../core/models/site-content';
+import { SiteContentService } from '../../../core/services/site-content.service';
 
 @Component({
   selector: 'app-header',
-     standalone: true,
-  imports: [
-    RouterLink,
-    MatToolbarModule,
-    MatButtonModule,
-
-],
+  standalone: true,
+  imports: [RouterLink, RouterLinkActive, MatIconModule],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
-export class Header {
+export class Header implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly contentService = inject(SiteContentService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
-private readonly authService = inject(AuthService);
-private readonly router = inject(Router);
+  pages: SitePage[] = [];
+  navigationError: string | null = null;
+  menuOpen = false;
+
+  ngOnInit(): void {
+    this.contentService.getPublishedPages().subscribe({
+      next: (pages) => {
+        this.pages = pages;
+        this.navigationError = null;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.navigationError = 'Page navigation is temporarily unavailable.';
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  pageRoute(slug: string): string {
+    return slug === 'home' ? '/' : `/${slug}`;
+  }
+
+  navigationLabel(page: SitePage): string {
+    const labels: Record<string, string> = {
+      home: 'Home',
+      services: 'Services',
+      about: 'About',
+      contact: 'Contact',
+    };
+
+    return labels[page.slug] ?? page.title;
+  }
+
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
+  }
 
   isLoggedIn(): boolean {
     return this.authService.isLoggedIn();
   }
 
   logout(): void {
+    this.closeMenu();
     this.authService.logout();
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/']);
   }
 
-get userRole(): string | null {
-  return this.authService.getRole();
-}
+  get canAccessDashboard(): boolean {
+    return this.authService.hasAnyRole(['Admin', 'SupportAgent']);
+  }
 
+  get canManageSiteContent(): boolean {
+    return this.authService.hasAnyRole([
+      'Admin',
+      'OrganizationAdmin',
+      'PlatformAdmin',
+    ]);
+  }
+
+  get canManageOrganizations(): boolean {
+    return this.authService.hasAnyRole(['Admin', 'OrganizationAdmin', 'PlatformAdmin']);
+  }
+
+  toggleAuth() {
+    if (this.isLoggedIn()) {
+      this.logout();
+    } else {
+      void this.router.navigate(['/login']);
+    }
+  }
 }

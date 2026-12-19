@@ -1,87 +1,92 @@
-<div class="contact-container">
+<main class="contact-page">
+  <section class="contact-intro">
+    <p class="eyebrow">Get in touch</p>
 
-  <mat-card>
+    @if (page) {
+      <h1>{{ page.title }}</h1>
+      @if (page.subtitle) {
+        <p class="subtitle">{{ page.subtitle }}</p>
+      }
+      <p class="intro-copy">{{ page.body }}</p>
 
-    <h1>Contact SupportOps Solutions</h1>
+      @for (section of page.sections; track section.id) {
+        <section class="contact-content">
+          <h2>{{ section.heading }}</h2>
+          @if (section.body) {
+            <p>{{ section.body }}</p>
+          }
+          @if (section.features.length) {
+            <ul>
+              @for (feature of section.features; track feature) {
+                <li>{{ feature }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    } @else if (contentError) {
+      <h1>Contact our support team</h1>
+      <p class="content-error" role="alert">{{ contentError }}</p>
+    } @else {
+      <h1>Contact our support team</h1>
+      <p class="subtitle">Loading contact information...</p>
+    }
 
-    <p>
-      Tell us about your IT support needs and we'll get back to you.
-    </p>
+    <div class="response-note">
+      <span class="response-mark" aria-hidden="true">✓</span>
+      <p>Tell us what you need help with, and our team will follow up using your preferred contact information.</p>
+    </div>
+  </section>
 
-    <form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-card class="contact-form-card">
+    <div class="form-heading">
+      <h2>Send us a message</h2>
+      <p>Fields marked with * are required.</p>
+    </div>
 
+    <form [formGroup]="form" (ngSubmit)="submit()" aria-label="Contact support form">
       <mat-form-field appearance="outline">
         <mat-label>Full Name</mat-label>
-        <input matInput formControlName="fullName">
+        <input matInput formControlName="fullName" autocomplete="name" required>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Company</mat-label>
-        <input matInput formControlName="company">
+        <input matInput formControlName="company" autocomplete="organization">
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Email</mat-label>
-        <input
-          matInput
-          type="email"
-          formControlName="email">
+        <input matInput type="email" formControlName="email" autocomplete="email" required>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Phone</mat-label>
-        <input matInput formControlName="phone">
+        <input matInput type="tel" formControlName="phone" autocomplete="tel">
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" class="form-wide">
         <mat-label>Service Needed</mat-label>
-
-        <mat-select formControlName="service">
-
-          <mat-option value="Production Support">
-            Production Support
-          </mat-option>
-
-          <mat-option value="SQL Server">
-            SQL Server
-          </mat-option>
-
-          <mat-option value="Azure">
-            Azure Cloud
-          </mat-option>
-
-          <mat-option value="DevOps">
-            DevOps
-          </mat-option>
-
+        <mat-select formControlName="service" required>
+          @for (service of serviceOptions; track service) {
+            <mat-option [value]="service">{{ service }}</mat-option>
+          }
         </mat-select>
-
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
-
+      <mat-form-field appearance="outline" class="form-wide">
         <mat-label>Message</mat-label>
-
-        <textarea
-          rows="6"
-          matInput
-          formControlName="message">
-        </textarea>
-
+        <textarea rows="5" matInput formControlName="message" required></textarea>
       </mat-form-field>
 
       <button
         mat-raised-button
         color="primary"
+        class="form-wide submit-button"
         type="submit"
         [disabled]="isSubmitting">
-
         {{ isSubmitting ? 'Submitting...' : 'Submit Request' }}
-
       </button>
-
     </form>
-
   </mat-card>
-
-</div>
+</main>

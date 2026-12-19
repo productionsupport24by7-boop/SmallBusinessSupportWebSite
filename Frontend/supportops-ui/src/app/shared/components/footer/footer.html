@@ -1,1 +1,18 @@
-<p>footer works!</p>
+<footer class="site-footer">
+  <div class="footer-content">
+    <div>
+      <a class="footer-brand" routerLink="/">SupportOps Solutions</a>
+      <p>Practical technology and production support for small businesses.</p>
+    </div>
+    <nav aria-label="Footer navigation">
+      @for (page of pages; track page.id) {
+        <a [routerLink]="pageRoute(page.slug)">{{ navigationLabel(page) }}</a>
+      }
+      @if (navigationError) {
+        <span role="status">{{ navigationError }}</span>
+      }
+      <a routerLink="/login">Account sign in</a>
+    </nav>
+  </div>
+  <p class="copyright">© {{ currentYear }} SupportOps Solutions</p>
+</footer>

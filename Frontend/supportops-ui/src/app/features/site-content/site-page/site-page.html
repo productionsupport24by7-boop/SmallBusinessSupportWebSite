@@ -1,0 +1,53 @@
+@if (loading) {
+  <main class="page-state" role="status">Loading page content...</main>
+} @else if (errorMessage) {
+  <main class="page-state" role="alert">{{ errorMessage }}</main>
+} @else if (page) {
+  <main class="site-page">
+    <section class="hero">
+      <p class="eyebrow">SupportOps Solutions</p>
+      <h1>{{ page.title }}</h1>
+      @if (page.subtitle) {
+        <p class="subtitle">{{ page.subtitle }}</p>
+      }
+      <p class="intro">{{ page.body }}</p>
+      @if (page.actionLabel && page.actionUrl) {
+        @if (internalPath(page.actionUrl); as path) {
+          <a mat-raised-button color="primary" [routerLink]="path">{{ page.actionLabel }}</a>
+        } @else {
+          <a mat-raised-button color="primary" [href]="page.actionUrl">{{ page.actionLabel }}</a>
+        }
+      }
+    </section>
+
+    @if (page.sections.length) {
+      <section class="section-grid" aria-label="Page details">
+        @for (section of page.sections; track section.id) {
+          <mat-card class="content-card">
+            @if (section.icon) {
+              <mat-icon aria-hidden="true">{{ section.icon }}</mat-icon>
+            }
+            <h2>{{ section.heading }}</h2>
+            @if (section.body) {
+              <p>{{ section.body }}</p>
+            }
+            @if (section.features.length) {
+              <ul>
+                @for (feature of section.features; track feature) {
+                  <li>{{ feature }}</li>
+                }
+              </ul>
+            }
+            @if (section.actionLabel && section.actionUrl) {
+              @if (internalPath(section.actionUrl); as path) {
+                <a mat-button color="primary" [routerLink]="path">{{ section.actionLabel }}</a>
+              } @else {
+                <a mat-button color="primary" [href]="section.actionUrl">{{ section.actionLabel }}</a>
+              }
+            }
+          </mat-card>
+        }
+      </section>
+    }
+  </main>
+}

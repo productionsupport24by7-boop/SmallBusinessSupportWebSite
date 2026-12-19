@@ -1,0 +1,31 @@
+<main class="accept-page">
+  <section class="accept-card">
+    <a class="brand-mark" routerLink="/" aria-label="SupportOps home"><span aria-hidden="true">✦</span></a>
+    @if (accepted) {
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <span class="eyebrow">YOU’RE ALL SET</span>
+      <h1>Welcome to SupportOps</h1>
+      <p>Your invitation has been accepted and your account is ready. Sign in to continue to your organization.</p>
+      <a class="btn btn-primary full-width" routerLink="/login">Sign in to your account</a>
+    } @else {
+      <span class="eyebrow">CUSTOMER ONBOARDING</span>
+      <h1>Accept your invitation</h1>
+      <p>Create your account to join your organization’s support workspace.</p>
+      @if (errorMessage) { <div class="error-banner" role="alert">{{ errorMessage }}</div> }
+      @if (token) {
+        <form (ngSubmit)="acceptInvitation()">
+          <label>First name<input name="firstName" [(ngModel)]="firstName" autocomplete="given-name" required maxlength="100"></label>
+          <label>Last name<input name="lastName" [(ngModel)]="lastName" autocomplete="family-name" required maxlength="100"></label>
+          <label>Password <span class="hint">At least 8 characters</span>
+            <input type="password" name="password" [(ngModel)]="password" autocomplete="new-password" required minlength="8">
+          </label>
+          <label>Confirm password<input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" autocomplete="new-password" required></label>
+          <button class="btn btn-primary full-width" type="submit" [disabled]="loading()">{{ loading() ? 'Accepting invitation…' : 'Create account & join' }}</button>
+        </form>
+      } @else {
+        <a class="btn btn-secondary full-width" routerLink="/">Return to SupportOps</a>
+      }
+      <div class="trust-note"><span aria-hidden="true">⌑</span> This secure invitation is time-limited and can only be used once.</div>
+    }
+  </section>
+</main>

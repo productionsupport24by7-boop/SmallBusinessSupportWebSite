@@ -1,0 +1,100 @@
+<main class="page-container organization-page">
+  <section class="page-heading">
+    <div>
+      <span class="eyebrow">WORKSPACE ADMINISTRATION</span>
+      <h1>Organizations</h1>
+      <p>Manage your customer organizations, access, and support arrangements.</p>
+    </div>
+    @if (canCreateOrganization) {
+      <button class="btn btn-primary" type="button" (click)="showCreateForm = !showCreateForm">
+        <span aria-hidden="true">＋</span> {{ showCreateForm ? 'Cancel' : 'New organization' }}
+      </button>
+    }
+  </section>
+
+  @if (successMessage) {
+    <div class="notice notice-success" role="status">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="notice notice-error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button class="text-button" type="button" (click)="loadOrganizations()">Try again</button>
+    </div>
+  }
+
+  @if (showCreateForm) {
+    <section class="form-card" aria-labelledby="create-heading">
+      <div class="form-heading">
+        <div><span class="eyebrow">GET STARTED</span><h2 id="create-heading">Create an organization</h2></div>
+        <p>Set up the customer profile. You can invite members and configure services next.</p>
+      </div>
+      @if (formError) { <div class="notice notice-error" role="alert">{{ formError }}</div> }
+      <form class="organization-form" (ngSubmit)="createOrganization()">
+        <label>Organization name <span class="required">*</span>
+          <input name="name" [(ngModel)]="name" (ngModelChange)="updateSlug()" required maxlength="160" placeholder="e.g. Northstar Studio">
+        </label>
+        <label>URL slug <span class="required">*</span>
+          <input name="slug" [(ngModel)]="slug" required maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="northstar-studio">
+        </label>
+        <label>Legal name
+          <input name="legalName" [(ngModel)]="legalName" maxlength="200" placeholder="Registered legal name">
+        </label>
+        <label>Contact email
+          <input type="email" name="contactEmail" [(ngModel)]="contactEmail" maxlength="254" placeholder="team@example.com">
+        </label>
+        <label>Contact phone
+          <input type="tel" name="contactPhone" [(ngModel)]="contactPhone" maxlength="40" placeholder="+1 (555) 000-0000">
+        </label>
+        <label>Time zone
+          <input name="timeZone" [(ngModel)]="timeZone" required maxlength="100" placeholder="UTC">
+        </label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Creating…' : 'Create organization' }}
+        </button></div>
+      </form>
+    </section>
+  }
+
+  <section class="list-tools">
+    <div>
+      <h2>Customer accounts <span class="count">{{ organizations.length }}</span></h2>
+      <p>Organizations you can access and administer.</p>
+    </div>
+    @if (organizations.length) {
+      <label class="search-box"><span aria-hidden="true">⌕</span>
+        <input aria-label="Search organizations" type="search" [(ngModel)]="searchTerm" placeholder="Search organizations">
+      </label>
+    }
+  </section>
+
+  @if (loading()) {
+    <div class="loading-card" role="status"><span class="spinner"></span> Loading organizations…</div>
+  } @else if (!errorMessage && organizations.length === 0) {
+    <section class="empty-card">
+      <div class="empty-icon" aria-hidden="true">⌂</div>
+      <h2>No organizations yet</h2>
+      <p>Create an organization to start managing customer access and service agreements.</p>
+      @if (canCreateOrganization) {
+        <button class="btn btn-primary" type="button" (click)="showCreateForm = true">Create your first organization</button>
+      }
+    </section>
+  } @else if (!errorMessage && filteredOrganizations.length === 0) {
+    <div class="empty-card compact"><h2>No matching organizations</h2><p>Try a different search term.</p></div>
+  } @else {
+    <div class="organization-grid">
+      @for (organization of filteredOrganizations; track organization.id) {
+        <button class="organization-card" type="button" (click)="openOrganization(organization)">
+          <span class="org-icon" aria-hidden="true">{{ organization.name.charAt(0).toUpperCase() }}</span>
+          <span class="org-info">
+            <span class="org-title">{{ organization.name }}</span>
+            <span class="org-contact">{{ organization.contactEmail || organization.contactPhone || 'Contact details not added' }}</span>
+          </span>
+          <span class="org-status" [class.inactive]="!organizationActive(organization)">
+            <i></i>{{ organization.status || 'Active' }}
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+      }
+    </div>
+  }
+</main>

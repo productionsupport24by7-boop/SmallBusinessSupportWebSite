@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/coverage
+**/TestResults
+**/App_Data/TicketAttachments
+**/.angular
+**/.env
+**/.env.*

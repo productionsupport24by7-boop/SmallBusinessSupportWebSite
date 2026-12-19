@@ -1,6 +1,79 @@
 @SupportOps.API_HostAddress = http://localhost:5263
+@adminToken = {{adminToken}}
+@pageId = 999999
 
 GET {{SupportOps.API_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Public navigation
+GET {{SupportOps.API_HostAddress}}/api/site-content
+Accept: application/json
+
+### Public page content
+GET {{SupportOps.API_HostAddress}}/api/site-content/services
+Accept: application/json
+
+### Admin page list (requires Admin role)
+GET {{SupportOps.API_HostAddress}}/api/site-content/admin
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Admin page details (replace @pageId with a page ID)
+GET {{SupportOps.API_HostAddress}}/api/site-content/admin/{{pageId}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Create a draft page
+POST {{SupportOps.API_HostAddress}}/api/site-content
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "slug": "small-business-it-planning",
+  "title": "IT planning for small businesses",
+  "subtitle": "A practical starting point for your technology roadmap.",
+  "body": "Describe your planning service and how customers can get started.",
+  "actionLabel": "Contact our team",
+  "actionUrl": "/contact",
+  "isPublished": false,
+  "sortOrder": 40,
+  "sections": [
+    {
+      "heading": "Start with business priorities",
+      "body": "Connect technology work to the outcomes your team needs.",
+      "icon": "lightbulb",
+      "features": ["Review current systems", "Identify operational risks"],
+      "actionLabel": null,
+      "actionUrl": null,
+      "isPublished": true,
+      "sortOrder": 0
+    }
+  ]
+}
+
+### Update a page (replace @pageId with the newly created custom page ID)
+PUT {{SupportOps.API_HostAddress}}/api/site-content/{{pageId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "slug": "small-business-it-planning",
+  "title": "IT planning for small businesses",
+  "subtitle": "A practical starting point for your technology roadmap.",
+  "body": "Updated page introduction.",
+  "actionLabel": "Contact our team",
+  "actionUrl": "/contact",
+  "isPublished": true,
+  "sortOrder": 40,
+  "sections": []
+}
+
+### Delete a custom page (replace @pageId; built-in pages are protected)
+DELETE {{SupportOps.API_HostAddress}}/api/site-content/{{pageId}}
+Authorization: Bearer {{adminToken}}
+
+### Public request for a missing page (expected 404)
+GET {{SupportOps.API_HostAddress}}/api/site-content/non-existent-cms-page
+Accept: application/json
