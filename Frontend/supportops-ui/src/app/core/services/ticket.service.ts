@@ -107,4 +107,10 @@ export class TicketService {
       { responseType: 'blob' },
     );
   }
+
+  deleteTicketAttachment(ticketId: number, attachmentId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/${ticketId}/attachments/${attachmentId}`,
+    );
+  }
 }

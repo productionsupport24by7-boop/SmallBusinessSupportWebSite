@@ -113,7 +113,8 @@ public class TicketRepository : ITicketRepository
         {
             query = query.Where(ticket => ticket.AssignedToUserId == userId);
         }
-        else if (role is not OrganizationRoles.OrganizationAdmin and
+        else if (role is not OrganizationRoles.PlatformAdmin and
+                 not OrganizationRoles.OrganizationAdmin and
                  not OrganizationRoles.SupportLead)
         {
             query = query.Where(_ => false);
@@ -194,7 +195,9 @@ public class TicketRepository : ITicketRepository
     }
 
     private IQueryable<Ticket> InCurrentOrganization() =>
-        _organizationContext.OrganizationId is int organizationId
+        _organizationContext.OrganizationRole == OrganizationRoles.PlatformAdmin
+            ? _context.Tickets
+            : _organizationContext.OrganizationId is int organizationId
             ? _context.Tickets.Where(ticket => ticket.OrganizationId == organizationId)
             : _context.Tickets.Where(_ => false);
 }

@@ -1,77 +1,95 @@
-<h1>Customer Requests</h1>
+<main class="dashboard">
+  <section class="welcome-panel">
+    <div class="welcome-copy">
+      <span class="eyebrow">{{ roleLabel() }} WORKSPACE</span>
+      <h1>{{ title() }}</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <a class="primary-action" routerLink="/tickets">
+      Open ticket workspace <span aria-hidden="true">→</span>
+    </a>
+  </section>
 
-<mat-card>
+  @if (loadError()) {
+    <div class="error-banner" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" (click)="loadTickets()">Retry</button>
+    </div>
+  }
 
-<table mat-table [dataSource]="contacts">
+  <section class="stats-grid" aria-label="Ticket summary">
+    @for (stat of stats(); track stat.label) {
+      <article class="stat-card">
+        <div class="stat-icon" [class]="stat.tone" aria-hidden="true">{{ stat.icon }}</div>
+        <div>
+          <p>{{ stat.label }}</p>
+          @if (loading()) {
+            <span class="stat-value placeholder" aria-label="Loading"></span>
+          } @else {
+            <strong class="stat-value">{{ stat.value }}</strong>
+          }
+        </div>
+      </article>
+    }
+  </section>
 
-  <ng-container matColumnDef="name">
+  <section class="dashboard-columns">
+    <article class="panel recent-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">LATEST ACTIVITY</span>
+          <h2>Recent tickets</h2>
+        </div>
+        <a routerLink="/tickets">View all <span aria-hidden="true">→</span></a>
+      </div>
 
-    <th mat-header-cell *matHeaderCellDef>Name</th>
+      @if (loading()) {
+        <div class="empty-state">Loading your ticket summary…</div>
+      } @else if (recentTickets().length === 0 && !loadError()) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">✓</span>
+          <strong>You’re all caught up</strong>
+          <span>No tickets to show right now.</span>
+        </div>
+      } @else {
+        <div class="ticket-list">
+          @for (ticket of recentTickets(); track ticket.id) {
+            <a class="ticket-row" [routerLink]="['/tickets', ticket.id]">
+              <span class="ticket-mark" aria-hidden="true">#</span>
+              <span class="ticket-main">
+                <strong>{{ ticket.title }}</strong>
+                <small>{{ ticket.ticketNumber }} · {{ ticket.createdOn | date: 'mediumDate' }}</small>
+              </span>
+              <span class="ticket-status" [attr.data-status]="ticket.status.toLowerCase()">
+                {{ ticket.status }}
+              </span>
+              <span class="row-arrow" aria-hidden="true">›</span>
+            </a>
+          }
+        </div>
+      }
+    </article>
 
-    <td mat-cell *matCellDef="let row">
+    <aside class="panel actions-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">GET THINGS DONE</span>
+          <h2>Quick actions</h2>
+        </div>
+      </div>
 
-      {{row.fullName}}
-
-    </td>
-
-  </ng-container>
-
-  <ng-container matColumnDef="company">
-
-    <th mat-header-cell *matHeaderCellDef>Company</th>
-
-    <td mat-cell *matCellDef="let row">
-
-      {{row.company}}
-
-    </td>
-
-  </ng-container>
-
-  <ng-container matColumnDef="service">
-
-    <th mat-header-cell *matHeaderCellDef>Service</th>
-
-    <td mat-cell *matCellDef="let row">
-
-      {{row.service}}
-
-    </td>
-
-  </ng-container>
-
-  <ng-container matColumnDef="date">
-
-    <th mat-header-cell *matHeaderCellDef>Date</th>
-
-    <td mat-cell *matCellDef="let row">
-
-      {{row.createdOn | date}}
-
-    </td>
-
-  </ng-container>
-
-  <ng-container matColumnDef="actions">
-
-    <th mat-header-cell *matHeaderCellDef></th>
-
-    <td mat-cell *matCellDef="let row">
-
-      <button mat-raised-button color="primary">
-
-        View
-
-      </button>
-
-    </td>
-
-  </ng-container>
-
-  <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-
-  <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-
-</table>
-
-</mat-card>
+      <nav class="action-list" aria-label="Dashboard quick actions">
+        @for (action of actions(); track action.route) {
+          <a class="action-card" [routerLink]="action.route">
+            <span class="action-icon" aria-hidden="true">{{ action.icon }}</span>
+            <span class="action-copy">
+              <strong>{{ action.label }}</strong>
+              <small>{{ action.description }}</small>
+            </span>
+            <span class="row-arrow" aria-hidden="true">›</span>
+          </a>
+        }
+      </nav>
+    </aside>
+  </section>
+</main>

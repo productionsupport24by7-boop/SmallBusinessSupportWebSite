@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using SupportOps.Application.DTOs.Tickets;
 using SupportOps.Application.Interfaces;
 using SupportOps.Domain.Entities;
+using SupportOps.Domain.Enums;
 using SupportOps.Infrastructure.Data;
 using SupportOps.Infrastructure.Identity;
 
@@ -39,7 +40,8 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     public async Task<IReadOnlyList<TicketNoteResponse>?> GetNotesAsync(
         int ticketId, int userId, string role, CancellationToken cancellationToken)
     {
-        var ticket = await GetAuthorizedTicketAsync(ticketId, userId, role, cancellationToken);
+        var ticket = await GetAuthorizedTicketAsync(
+            ticketId, userId, role, cancellationToken, allowPlatformAdmin: true);
         if (ticket is null)
         {
             return null;
@@ -122,7 +124,8 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     public async Task<IReadOnlyList<TicketAttachmentResponse>?> GetAttachmentsAsync(
         int ticketId, int userId, string role, CancellationToken cancellationToken)
     {
-        if (await GetAuthorizedTicketAsync(ticketId, userId, role, cancellationToken) is null)
+        if (await GetAuthorizedTicketAsync(
+                ticketId, userId, role, cancellationToken, allowPlatformAdmin: true) is null)
         {
             return null;
         }
@@ -130,6 +133,7 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
         var attachments = await _context.Set<TicketAttachment>()
             .AsNoTracking()
             .Where(x => x.TicketId == ticketId &&
+                        !x.IsDeleted &&
                         (IsStaff(role) || x.Visibility == "Public"))
             .OrderBy(x => x.UploadedOn)
             .Select(x => MapAttachment(x))
@@ -169,13 +173,16 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
                 entities.Add(new TicketAttachment
                 {
                     TicketId = ticketId,
+                    OrganizationId = ticket.OrganizationId ?? throw new InvalidOperationException(
+                        "The ticket must belong to an organization before attachments can be uploaded."),
                     FileName = item.FileName,
                     StorageKey = storageKey,
                     ContentType = item.ContentType,
                     FileSize = item.Upload.Content.Length,
                     Visibility = visibility,
                     UploadedByUserId = userId,
-                    UploadedOn = DateTime.UtcNow
+                    UploadedOn = DateTime.UtcNow,
+                    ScanStatus = "Pending"
                 });
             }
 
@@ -216,7 +223,8 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     public async Task<TicketAttachmentDownload?> GetAttachmentAsync(
         int ticketId, int attachmentId, int userId, string role, CancellationToken cancellationToken)
     {
-        if (await GetAuthorizedTicketAsync(ticketId, userId, role, cancellationToken) is null)
+        if (await GetAuthorizedTicketAsync(
+                ticketId, userId, role, cancellationToken, allowPlatformAdmin: true) is null)
         {
             return null;
         }
@@ -226,6 +234,7 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
             .FirstOrDefaultAsync(
                 x => x.Id == attachmentId &&
                      x.TicketId == ticketId &&
+                     !x.IsDeleted &&
                      (IsStaff(role) || x.Visibility == "Public"),
                 cancellationToken);
 
@@ -238,19 +247,72 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
         return new TicketAttachmentDownload(content, attachment.FileName, attachment.ContentType);
     }
 
+    public async Task<bool?> DeleteAttachmentAsync(
+        int ticketId, int attachmentId, int userId, string role, CancellationToken cancellationToken)
+    {
+        if (!IsOrganizationStaff(role))
+        {
+            throw new UnauthorizedAccessException("Only organization staff may delete attachments.");
+        }
+
+        if (await GetAuthorizedTicketAsync(
+                ticketId, userId, role, cancellationToken, allowPlatformAdmin: true) is null)
+        {
+            return null;
+        }
+
+        var attachment = await _context.Set<TicketAttachment>()
+            .FirstOrDefaultAsync(
+                x => x.Id == attachmentId &&
+                     x.TicketId == ticketId &&
+                     !x.IsDeleted,
+                cancellationToken);
+        if (attachment is null)
+        {
+            return null;
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        attachment.IsDeleted = true;
+        attachment.DeletedOn = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        await _activityService.RecordActivityAsync(
+            ticketId,
+            "AttachmentDeleted",
+            userId,
+            comment: "Attachment deleted.",
+            cancellationToken: cancellationToken);
+        await QueueTicketEventAsync(
+            ticketId,
+            "Attachment deleted",
+            $"An attachment was deleted: {attachment.FileName}",
+            attachment.Visibility == "Internal");
+
+        await transaction.CommitAsync(cancellationToken);
+        await _storage.DeleteAsync(attachment.StorageKey, CancellationToken.None);
+        return true;
+    }
+
     public async Task QueueTicketEventAsync(
         int ticketId, string eventName, string summary, bool internalOnly = false)
     {
-        if (_organizationContext.OrganizationId is not int organizationId)
-        {
-            throw new UnauthorizedAccessException("An active organization membership is required.");
-        }
-
         var ticket = await _context.Tickets.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == ticketId && x.OrganizationId == organizationId);
+            .FirstOrDefaultAsync(x => x.Id == ticketId);
         if (ticket is null)
         {
             throw new InvalidOperationException($"Ticket {ticketId} was not found for notification.");
+        }
+
+        if (ticket.OrganizationId is not int organizationId)
+        {
+            throw new UnauthorizedAccessException("The ticket is not assigned to an organization.");
+        }
+
+        if (_organizationContext.OrganizationRole != OrganizationRoles.PlatformAdmin &&
+            _organizationContext.OrganizationId != organizationId)
+        {
+            throw new UnauthorizedAccessException("Ticket notification is outside the active organization.");
         }
 
         var recipients = new List<ApplicationUser>();
@@ -311,17 +373,27 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
     }
 
     private async Task<Ticket?> GetAuthorizedTicketAsync(
-        int ticketId, int userId, string role, CancellationToken cancellationToken)
+        int ticketId,
+        int userId,
+        string role,
+        CancellationToken cancellationToken,
+        bool allowPlatformAdmin = false)
     {
-        if (_organizationContext.OrganizationId is not int organizationId)
+        var isPlatformAdmin =
+            allowPlatformAdmin && role == OrganizationRoles.PlatformAdmin;
+        if (!isPlatformAdmin && _organizationContext.OrganizationId is not int)
         {
             return null;
         }
 
-        var ticket = await _context.Tickets.AsNoTracking()
-            .FirstOrDefaultAsync(
-                x => x.Id == ticketId && x.OrganizationId == organizationId,
-                cancellationToken);
+        var query = _context.Tickets.AsNoTracking().Where(x => x.Id == ticketId);
+        if (!isPlatformAdmin)
+        {
+            var organizationId = _organizationContext.OrganizationId!.Value;
+            query = query.Where(x => x.OrganizationId == organizationId);
+        }
+
+        var ticket = await query.FirstOrDefaultAsync(cancellationToken);
         if (ticket is null)
         {
             return null;
@@ -355,6 +427,7 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
         role.Equals("SupportAgent", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsOrganizationStaff(string role) =>
+        role.Equals(OrganizationRoles.PlatformAdmin, StringComparison.OrdinalIgnoreCase) ||
         role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
         role.Equals("SupportLead", StringComparison.OrdinalIgnoreCase);
 
@@ -460,7 +533,8 @@ public sealed class TicketCommunicationService : ITicketCommunicationService
         FileSize = attachment.FileSize,
         Visibility = attachment.Visibility,
         UploadedByUserId = attachment.UploadedByUserId,
-        UploadedOn = attachment.UploadedOn
+        UploadedOn = attachment.UploadedOn,
+        ScanStatus = attachment.ScanStatus
     };
 
     private sealed record PreparedUpload(

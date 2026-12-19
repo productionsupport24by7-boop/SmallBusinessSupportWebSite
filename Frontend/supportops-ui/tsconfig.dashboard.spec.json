@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/dashboard-spec",
+    "rootDir": "./src",
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "src/app/features/admin/dashboard/dashboard.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

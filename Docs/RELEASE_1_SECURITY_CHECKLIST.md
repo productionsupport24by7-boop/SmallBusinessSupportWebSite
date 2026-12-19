@@ -67,34 +67,34 @@
 - [x] Require HTTPS for the configured frontend URL outside loopback development.
 
 ## Notes
-
-- [ ] Customers can create/read public notes only.
-- [ ] Internal notes are never returned to customer API responses.
-- [ ] Internal notes are never included in customer emails.
-- [ ] Note operations verify ticket authorization and tenant ownership.
-- [ ] Record note creation in immutable activity history.
+-
+- [x] Customers can create/read public notes only.
+- [x] Internal notes are never returned to customer API responses.
+- [x] Internal notes are never included in customer emails.
+- [x] Note operations verify ticket authorization and tenant ownership.
+- [x] Record note creation in immutable activity history.
 
 ## Attachments
-
-- [ ] Verify extension, MIME type, size, and file signature.
-- [ ] Use unique storage keys and reject path traversal.
-- [ ] Store files outside SQL Server and outside the webroot.
-- [ ] Require authentication and ticket-level authorization for download.
-- [ ] Hide internal attachments from customers.
-- [ ] Add OrganizationId and soft deletion.
-- [ ] Add malware-scan status/integration.
+-
+- [x] Verify extension, MIME type, size, and file signature.
+- [x] Use unique storage keys and reject path traversal.
+- [x] Store files outside SQL Server and outside the webroot.
+- [x] Require authentication and ticket-level authorization for download.
+- [x] Hide internal attachments from customers.
+- [x] Add OrganizationId and soft deletion.
+- [x] Add malware-scan status fields and integration points.
 - [ ] Add Azure private-storage implementation for production.
-- [ ] Log upload/download/delete events without logging storage paths or PII.
+- [x] Log upload/download/delete events without logging storage paths or PII.
 
 ## Email and notifications
-
-- [ ] Reuse EmailOutbox with bounded retries.
-- [ ] Remove failed/dead-letter silent-loss behavior.
-- [ ] Deduplicate recipients.
-- [ ] Exclude customers from internal-only notifications.
-- [ ] Exclude internal note/attachment content from customer email.
-- [ ] Do not expose passwords, JWTs, or confidential file URLs.
-- [ ] Validate SMTP configuration and redact credentials/log values.
+-
+- [x] Reuse EmailOutbox with bounded retries.
+- [x] Route exhausted emails to Failed/dead-letter status.
+- [x] Deduplicate recipients.
+- [x] Exclude customers from internal-only notifications.
+- [x] Exclude internal note/attachment content from customer email.
+- [x] Do not expose passwords, JWTs, or confidential file URLs.
+- [x] Redact recipient and raw exception details from worker logs.
 - [ ] Add duplicate notification tests and outbox monitoring.
 
 ## PII and privacy

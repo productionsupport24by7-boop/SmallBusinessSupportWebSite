@@ -1,6 +1,7 @@
 using SupportOps.Application.DTOs.Tickets;
 using SupportOps.Application.Interfaces;
 using SupportOps.Domain.Entities;
+using SupportOps.Domain.Enums;
 
 
 namespace SupportOps.Application.Services;
@@ -84,7 +85,8 @@ public class TicketService : ITicketService
             return null;
         }
 
-        if (role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
+        if (role.Equals(OrganizationRoles.PlatformAdmin, StringComparison.OrdinalIgnoreCase) ||
+            role.Equals("OrganizationAdmin", StringComparison.OrdinalIgnoreCase) ||
             role.Equals("SupportLead", StringComparison.OrdinalIgnoreCase))
         {
             return MapToResponse(ticket);

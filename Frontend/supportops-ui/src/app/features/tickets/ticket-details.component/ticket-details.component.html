@@ -206,13 +206,18 @@
       } @else {
         <div class="attachment-list">
           @for (attachment of attachments(); track attachment.id) {
-            <button type="button" class="attachment-item" (click)="downloadAttachment(attachment)">
-              <span>
-                <strong>{{ attachment.fileName }}</strong>
-                <small>{{ attachment.contentType }} · {{ formatFileSize(attachment.fileSize) }}</small>
-              </span>
-              <span class="visibility-badge">{{ attachment.visibility === 'Internal' ? 'Staff only' : 'Download' }}</span>
-            </button>
+            <div class="attachment-item">
+              <button type="button" (click)="downloadAttachment(attachment)">
+                <span>
+                  <strong>{{ attachment.fileName }}</strong>
+                  <small>{{ attachment.contentType }} · {{ formatFileSize(attachment.fileSize) }} · {{ attachment.scanStatus }}</small>
+                </span>
+                <span class="visibility-badge">{{ attachment.visibility === 'Internal' ? 'Staff only' : 'Download' }}</span>
+              </button>
+              @if (isStaff) {
+                <button type="button" class="cancel-button" (click)="deleteAttachment(attachment)">Delete</button>
+              }
+            </div>
           }
         </div>
       }

@@ -43,7 +43,16 @@ export const routes: Routes = [
   {
     path: 'admin/dashboard',
     component: Dashboard,
-    canActivate: [roleGuard(['Admin', 'SupportAgent'])],
+    canActivate: [
+      roleGuard([
+        'Admin',
+        'PlatformAdmin',
+        'OrganizationAdmin',
+        'SupportLead',
+        'SupportAgent',
+        'Customer',
+      ]),
+    ],
     //  path:'admin/dashboard',
     // loadComponent:()=>import('./features/admin/dashboard/dashboard')
     //     .then(m=>m.Dashboard)

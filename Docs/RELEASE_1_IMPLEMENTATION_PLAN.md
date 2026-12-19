@@ -245,4 +245,29 @@ Deployment configuration:
 - Set `Frontend:BaseUrl` to the public HTTPS frontend URL. HTTP is permitted only
   for loopback development.
 
+## Sprint 6, 7, and 8 completion report
+
+Status: Implemented and verified in the current workspace.
+
+Completed:
+
+- Tenant-scoped ticket notes and immutable activities are preserved, with public/internal
+  filtering enforced for customer-facing responses.
+- Platform-administrator activity and communication access now resolves through ticket
+  ownership instead of requiring an active organization context.
+- Attachment metadata now includes organization ownership, soft deletion, deletion time,
+  and scan status.
+- Added a staff-only attachment deletion endpoint and Angular deletion confirmation flow.
+- Attachment reads exclude deleted files and customer reads exclude internal attachments.
+- Attachment storage remains outside the web root and private local storage is used for
+  development/single-instance deployments.
+- Email failures are bounded to five retries and reach `Failed` dead-letter status.
+- Outbox logging excludes recipient email addresses and avoids storing raw exception messages.
+
+Remaining deployment items:
+
+- Add an Azure Blob Storage implementation for multi-instance production storage.
+- Add a malware scanner integration and operational scan-status transitions.
+- Add retry backoff scheduling and an admin-visible failed-outbox monitoring endpoint.
+
 

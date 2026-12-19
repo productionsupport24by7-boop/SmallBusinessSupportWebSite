@@ -6,4 +6,5 @@ export interface TicketAttachment {
   visibility: 'Public' | 'Internal';
   uploadedByUserId: number;
   uploadedOn: string;
+  scanStatus: 'Pending' | 'Scanning' | 'Clean' | 'Rejected';
 }

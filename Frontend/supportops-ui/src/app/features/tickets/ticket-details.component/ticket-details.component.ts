@@ -66,6 +66,7 @@ export class TicketDetailsComponent implements OnInit {
 
   get isStaff(): boolean {
     return this.authService.hasAnyRole([
+      'PlatformAdmin',
       'OrganizationAdmin',
       'SupportLead',
       'SupportAgent',
@@ -426,6 +427,23 @@ export class TicketDetailsComponent implements OnInit {
       },
       error: () => {
         this.communicationError.set('Unable to download this attachment.');
+      },
+    });
+  }
+
+  deleteAttachment(attachment: TicketAttachment): void {
+    const currentTicket = this.ticket();
+    if (!currentTicket || !this.isStaff) return;
+    if (!window.confirm(`Delete ${attachment.fileName}?`)) return;
+
+    this.ticketService.deleteTicketAttachment(currentTicket.id, attachment.id).subscribe({
+      next: () => {
+        this.attachments.update((current) => current.filter((item) => item.id !== attachment.id));
+        this.successMessage = 'Attachment deleted.';
+        this.loadTicketActivities(currentTicket.id);
+      },
+      error: () => {
+        this.communicationError.set('Unable to delete this attachment.');
       },
     });
   }

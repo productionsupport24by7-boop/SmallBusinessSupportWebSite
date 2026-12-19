@@ -16,15 +16,24 @@ public sealed class TicketAttachmentConfiguration : IEntityTypeConfiguration<Tic
         builder.Property(x => x.Visibility).HasMaxLength(20).IsRequired();
         builder.Property(x => x.FileSize).IsRequired();
         builder.Property(x => x.UploadedOn).IsRequired();
+        builder.Property(x => x.ScanStatus).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.OrganizationId);
+        builder.Property(x => x.DeletedOn);
+        builder.Property(x => x.IsDeleted).HasDefaultValue(false);
         builder.HasOne(x => x.Ticket)
             .WithMany()
             .HasForeignKey(x => x.TicketId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Organization>()
+            .WithMany()
+            .HasForeignKey(x => x.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(x => x.UploadedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.TicketId, x.UploadedOn });
+        builder.HasIndex(x => new { x.OrganizationId, x.IsDeleted });
         builder.HasIndex(x => x.StorageKey).IsUnique();
     }
 }

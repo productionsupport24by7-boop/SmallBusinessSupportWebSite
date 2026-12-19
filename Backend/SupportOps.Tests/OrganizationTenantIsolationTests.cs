@@ -122,6 +122,30 @@ public sealed class OrganizationTenantIsolationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PlatformAdminCanReadCrossOrganizationAndUnassignedTickets()
+    {
+        using var platformClient = CreateClient(userId: 1, role: OrganizationRoles.PlatformAdmin);
+
+        var ticketsResponse = await platformClient.GetAsync("/api/tickets/my");
+        Assert.Equal(HttpStatusCode.OK, ticketsResponse.StatusCode);
+        var tickets = await ticketsResponse.Content.ReadFromJsonAsync<List<TicketResponse>>();
+        Assert.NotNull(tickets);
+        Assert.Equal([101, 102, 103], tickets.Select(ticket => ticket.Id).Order());
+
+        var crossOrganizationTicket = await platformClient.GetAsync("/api/tickets/102");
+        Assert.Equal(HttpStatusCode.OK, crossOrganizationTicket.StatusCode);
+
+        var unassignedLegacyTicket = await platformClient.GetAsync("/api/tickets/103");
+        Assert.Equal(HttpStatusCode.OK, unassignedLegacyTicket.StatusCode);
+
+        var unassignedTicketActivities = await platformClient.GetAsync("/api/tickets/103/activities");
+        Assert.Equal(HttpStatusCode.OK, unassignedTicketActivities.StatusCode);
+
+        var unassignedTicketNotes = await platformClient.GetAsync("/api/tickets/103/notes");
+        Assert.Equal(HttpStatusCode.OK, unassignedTicketNotes.StatusCode);
+    }
+
+    [Fact]
     public async Task TicketUpdatesEnforceTransitionsAndRejectStaleRowVersions()
     {
         using var managerClient = CreateClient(userId: 5, role: "OrganizationAdmin");

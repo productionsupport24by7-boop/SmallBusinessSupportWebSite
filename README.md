@@ -1,5 +1,13 @@
 # SmallBusinessSupportWebSite
 
+## Role-based dashboard
+
+Authenticated customers, support agents, support leads, organization administrators,
+and platform administrators can open `/admin/dashboard`. The dashboard uses the
+authenticated ticket API to show role-scoped ticket totals and recent tickets, and
+provides quick links based on the user's role. Dashboard access is only a navigation
+convenience; the API continues to enforce authorization and tenant scope.
+
 ## Ticket notes and attachments
 
 Ticket details support public customer/agent notes, staff-only internal notes, and

@@ -633,6 +633,7 @@
   cursor: pointer;
 }
 
+
 .attachment-item > span:first-child {
   display: grid;
   gap: 5px;

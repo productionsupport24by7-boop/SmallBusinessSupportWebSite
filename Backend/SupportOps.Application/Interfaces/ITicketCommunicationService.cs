@@ -20,6 +20,9 @@ public interface ITicketCommunicationService
     Task<TicketAttachmentDownload?> GetAttachmentAsync(
         int ticketId, int attachmentId, int userId, string role, CancellationToken cancellationToken);
 
+    Task<bool?> DeleteAttachmentAsync(
+        int ticketId, int attachmentId, int userId, string role, CancellationToken cancellationToken);
+
     Task QueueTicketEventAsync(
         int ticketId, string eventName, string summary, bool internalOnly = false);
 }

@@ -880,6 +880,9 @@ namespace SupportOps.Infrastructure.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -887,6 +890,19 @@ namespace SupportOps.Infrastructure.Migrations
 
                     b.Property<long>("FileSize")
                         .HasColumnType("bigint");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("StorageKey")
                         .IsRequired()
@@ -913,6 +929,8 @@ namespace SupportOps.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("OrganizationId", "IsDeleted");
 
                     b.HasIndex("TicketId", "UploadedOn");
 
@@ -1223,6 +1241,11 @@ namespace SupportOps.Infrastructure.Migrations
 
             modelBuilder.Entity("SupportOps.Domain.Entities.TicketAttachment", b =>
                 {
+                    b.HasOne("SupportOps.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SupportOps.Domain.Entities.Ticket", "Ticket")
                         .WithMany()
                         .HasForeignKey("TicketId")

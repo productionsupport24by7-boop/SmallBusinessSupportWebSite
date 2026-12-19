@@ -243,6 +243,7 @@ public class TicketsController : ControllerBase
 
         switch (role)
         {
+            case OrganizationRoles.PlatformAdmin:
             case OrganizationRoles.OrganizationAdmin:
             case OrganizationRoles.SupportLead:
                 return Ok(await _ticketService.GetAllAsync());
@@ -410,13 +411,35 @@ public class TicketsController : ControllerBase
             : File(attachment.Content, attachment.ContentType, attachment.FileName);
     }
 
+    [HttpDelete("{id:int}/attachments/{attachmentId:int}")]
+    public async Task<IActionResult> DeleteTicketAttachment(
+        int id, int attachmentId, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var deleted = await _ticketCommunicationService.DeleteAttachmentAsync(
+                id, attachmentId, userId, role, cancellationToken);
+            return deleted is null ? NotFound() : NoContent();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
     private bool TryGetCurrentUser(out int userId, out string role)
     {
         userId = _organizationContext.UserId ?? 0;
         role = _organizationContext.OrganizationRole ?? string.Empty;
-        return _organizationContext.OrganizationId is not null &&
-               userId > 0 &&
-               OrganizationRoles.IsValid(role);
+        return userId > 0 &&
+               OrganizationRoles.IsValid(role) &&
+               (_organizationContext.OrganizationId is not null ||
+                role == OrganizationRoles.PlatformAdmin);
     }
 
     private static bool IsOrganizationManager(string role) =>

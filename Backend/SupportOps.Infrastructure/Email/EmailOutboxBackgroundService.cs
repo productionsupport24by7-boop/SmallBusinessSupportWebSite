@@ -111,9 +111,8 @@ public class EmailOutboxBackgroundService : BackgroundService
                 email.ErrorMessage = null;
 
                 _logger.LogInformation(
-                    "Email {EmailId} sent to {Recipient}.",
-                    email.Id,
-                    email.ToEmail);
+                    "Email {EmailId} was sent successfully.",
+                    email.Id);
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
@@ -123,18 +122,18 @@ public class EmailOutboxBackgroundService : BackgroundService
             catch (Exception ex)
             {
                 email.RetryCount++;
-                email.ErrorMessage = ex.Message;
+                email.ErrorMessage = $"Delivery attempt failed: {ex.GetType().Name}";
 
                 email.Status = email.RetryCount >= MaxRetryCount
                     ? "Failed"
                     : "Pending";
 
                 _logger.LogError(
-                    ex,
-                    "Failed to send email {EmailId}. Attempt {Attempt} of {MaxAttempts}.",
+                    "Failed to send email {EmailId}. Attempt {Attempt} of {MaxAttempts}. Error type: {ErrorType}",
                     email.Id,
                     email.RetryCount,
-                    MaxRetryCount);
+                    MaxRetryCount,
+                    ex.GetType().Name);
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);

@@ -2,6 +2,7 @@
 using SupportOps.Application.DTOs.Tickets;
 using SupportOps.Application.Interfaces;
 using SupportOps.Domain.Entities;
+using SupportOps.Domain.Enums;
 using SupportOps.Infrastructure.Data;
 using SupportOps.Infrastructure.Identity;
 
@@ -37,11 +38,20 @@ public class TicketActivityService : ITicketActivityService
                 nameof(activityType));
         }
 
-        if (_organizationContext.OrganizationId is not int organizationId ||
-            !await _dbContext.Tickets.AnyAsync(
-                ticket => ticket.Id == ticketId &&
-                          ticket.OrganizationId == organizationId,
-                cancellationToken))
+        var isPlatformAdmin =
+            _organizationContext.OrganizationRole == OrganizationRoles.PlatformAdmin;
+        var ticketQuery = _dbContext.Tickets.AsNoTracking().Where(ticket => ticket.Id == ticketId);
+        if (!isPlatformAdmin)
+        {
+            if (_organizationContext.OrganizationId is not int organizationId)
+            {
+                throw new UnauthorizedAccessException("An active organization membership is required.");
+            }
+
+            ticketQuery = ticketQuery.Where(ticket => ticket.OrganizationId == organizationId);
+        }
+
+        if (!await ticketQuery.AnyAsync(cancellationToken))
         {
             throw new UnauthorizedAccessException("Ticket is outside the active organization.");
         }
@@ -67,15 +77,23 @@ public class TicketActivityService : ITicketActivityService
         int ticketId,
         CancellationToken cancellationToken = default)
     {
-        if (_organizationContext.OrganizationId is not int organizationId)
+        var isPlatformAdmin =
+            _organizationContext.OrganizationRole == OrganizationRoles.PlatformAdmin;
+        if (!isPlatformAdmin && _organizationContext.OrganizationId is not int)
         {
             return [];
         }
 
-        var activities = await _dbContext.TicketActivities
+        var query = _dbContext.TicketActivities
             .AsNoTracking()
-            .Where(x => x.TicketId == ticketId &&
-                        x.Ticket.OrganizationId == organizationId)
+            .Where(x => x.TicketId == ticketId);
+        if (!isPlatformAdmin)
+        {
+            var organizationId = _organizationContext.OrganizationId!.Value;
+            query = query.Where(x => x.Ticket.OrganizationId == organizationId);
+        }
+
+        var activities = await query
             .OrderByDescending(x => x.CreatedOn)
             .ToListAsync(cancellationToken);
 

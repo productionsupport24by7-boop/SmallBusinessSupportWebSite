@@ -15,4 +15,6 @@ public sealed class TicketAttachmentResponse
     public int UploadedByUserId { get; set; }
 
     public DateTime UploadedOn { get; set; }
+
+    public string ScanStatus { get; set; } = "Pending";
 }

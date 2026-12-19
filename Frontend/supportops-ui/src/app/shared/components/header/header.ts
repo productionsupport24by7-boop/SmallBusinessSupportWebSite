@@ -70,7 +70,14 @@ export class Header implements OnInit {
   }
 
   get canAccessDashboard(): boolean {
-    return this.authService.hasAnyRole(['Admin', 'SupportAgent']);
+    return this.authService.hasAnyRole([
+      'Admin',
+      'PlatformAdmin',
+      'OrganizationAdmin',
+      'SupportLead',
+      'SupportAgent',
+      'Customer',
+    ]);
   }
 
   get canManageSiteContent(): boolean {

@@ -6,6 +6,8 @@ public class TicketAttachment
 
     public int TicketId { get; set; }
 
+    public int? OrganizationId { get; set; }
+
     public string FileName { get; set; } = string.Empty;
 
     public string StorageKey { get; set; } = string.Empty;
@@ -19,6 +21,12 @@ public class TicketAttachment
     public int UploadedByUserId { get; set; }
 
     public DateTime UploadedOn { get; set; } = DateTime.UtcNow;
+
+    public string ScanStatus { get; set; } = "Pending";
+
+    public bool IsDeleted { get; set; }
+
+    public DateTime? DeletedOn { get; set; }
 
     public Ticket Ticket { get; set; } = null!;
 }
