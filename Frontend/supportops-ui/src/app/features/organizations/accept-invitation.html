@@ -16,7 +16,7 @@
         <form (ngSubmit)="acceptInvitation()">
           <label>First name<input name="firstName" [(ngModel)]="firstName" autocomplete="given-name" required maxlength="100"></label>
           <label>Last name<input name="lastName" [(ngModel)]="lastName" autocomplete="family-name" required maxlength="100"></label>
-          <label>Password <span class="hint">At least 8 characters</span>
+          <label>Password <span class="hint">8+ characters, upper/lowercase, and a number</span>
             <input type="password" name="password" [(ngModel)]="password" autocomplete="new-password" required minlength="8">
           </label>
           <label>Confirm password<input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" autocomplete="new-password" required></label>

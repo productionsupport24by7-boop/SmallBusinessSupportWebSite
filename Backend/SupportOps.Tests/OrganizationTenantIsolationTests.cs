@@ -283,6 +283,54 @@ public sealed class OrganizationTenantIsolationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CustomerInvitationReactivatesAnExistingInactiveMembership()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<SupportOpsDbContext>();
+            var membership = await dbContext.OrganizationUsers.SingleAsync(
+                item => item.UserId == 2);
+            membership.IsActive = false;
+            await dbContext.SaveChangesAsync();
+        }
+
+        using var managerClient = CreateClient(userId: 5, role: "OrganizationAdmin");
+        var invitationResponse = await managerClient.PostAsJsonAsync(
+            "/api/organizations/1/invitations",
+            new CreateCustomerInvitationRequest { Email = "tenant-customer@example.test" });
+        Assert.Equal(HttpStatusCode.Created, invitationResponse.StatusCode);
+
+        string token;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<SupportOpsDbContext>();
+            var outboxEmail = await dbContext.EmailOutbox.SingleAsync(
+                email => email.ToEmail == "tenant-customer@example.test");
+            token = Regex.Match(outboxEmail.Body, @"token=([^""&]+)").Groups[1].Value;
+            Assert.NotEmpty(token);
+        }
+
+        var acceptanceResponse = await managerClient.PostAsJsonAsync(
+            "/api/invitations/accept",
+            new AcceptCustomerInvitationRequest
+            {
+                Token = token,
+                FirstName = "Tenant",
+                LastName = "Customer",
+                Password = "Invitation@12345"
+            });
+        Assert.Equal(HttpStatusCode.OK, acceptanceResponse.StatusCode);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var verifyDbContext = verifyScope.ServiceProvider.GetRequiredService<SupportOpsDbContext>();
+        var reactivatedMembership = await verifyDbContext.OrganizationUsers.SingleAsync(
+            item => item.UserId == 2);
+        Assert.Equal(1, reactivatedMembership.OrganizationId);
+        Assert.Equal("Customer", reactivatedMembership.OrganizationRole);
+        Assert.True(reactivatedMembership.IsActive);
+    }
+
+    [Fact]
     public async Task OrganizationAdminCanManageServiceAgreementsWithoutCrossTenantAccess()
     {
         using var managerClient = CreateClient(userId: 5, role: "OrganizationAdmin");

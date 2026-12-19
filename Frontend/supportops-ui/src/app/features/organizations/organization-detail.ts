@@ -266,7 +266,7 @@ export class OrganizationDetailComponent implements OnInit {
         next: (invitation) => {
           this.invitations = [invitation, ...this.invitations];
           this.invitationEmail = '';
-          this.successMessage = `Invitation sent to ${invitation.email}. It expires in 7 days.`;
+          this.successMessage = `Invitation created and queued for email delivery to ${invitation.email}. It expires in 7 days.`;
         },
         error: (error: HttpErrorResponse) => this.formError = this.getError(error, 'Unable to send this invitation.'),
       });

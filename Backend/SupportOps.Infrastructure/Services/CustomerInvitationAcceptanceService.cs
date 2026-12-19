@@ -73,12 +73,14 @@ public sealed class CustomerInvitationAcceptanceService(
             return result;
         }
 
-        if (user is not null &&
-            await dbContext.OrganizationUsers.AnyAsync(
-                membership => membership.UserId == user.Id,
-                cancellationToken))
+        var membership = user is null
+            ? null
+            : await dbContext.OrganizationUsers.SingleOrDefaultAsync(
+                item => item.UserId == user.Id,
+                cancellationToken);
+        if (membership is { IsActive: true })
         {
-            result.Errors.Add("This account already has an organization membership.");
+            result.Errors.Add("This account already has an active organization membership.");
             return result;
         }
 
@@ -114,13 +116,25 @@ public sealed class CustomerInvitationAcceptanceService(
             }
         }
 
-        dbContext.OrganizationUsers.Add(new OrganizationUser
+        if (membership is null)
         {
-            OrganizationId = invitation.OrganizationId,
-            UserId = user.Id,
-            OrganizationRole = OrganizationRoles.Customer,
-            IsActive = true
-        });
+            dbContext.OrganizationUsers.Add(new OrganizationUser
+            {
+                OrganizationId = invitation.OrganizationId,
+                UserId = user.Id,
+                OrganizationRole = OrganizationRoles.Customer,
+                IsActive = true,
+                JoinedOn = now
+            });
+        }
+        else
+        {
+            membership.OrganizationId = invitation.OrganizationId;
+            membership.OrganizationRole = OrganizationRoles.Customer;
+            membership.IsActive = true;
+            membership.JoinedOn = now;
+        }
+
         invitation.AcceptedOn = now;
         invitation.AcceptedByUserId = user.Id;
         dbContext.OrganizationAuditLogs.Add(new OrganizationAuditLog

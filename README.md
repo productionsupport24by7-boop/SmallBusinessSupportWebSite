@@ -19,9 +19,17 @@ limit and up to 5 files per request. The API validates the extension, supplied M
 type, and file signature. Downloads require authentication and ticket-level
 authorization.
 
-Ticket email notifications are written to `EmailOutbox`. Enable the existing
-`EmailOutbox` worker and configure SMTP in the target environment to deliver them;
-the development configuration intentionally leaves email delivery disabled.
+Ticket notifications and organization invitations are written to `EmailOutbox`.
+The Docker Compose deployment enables the `EmailOutbox` worker by default; set
+`EMAIL_OUTBOX_ENABLED=false` to disable delivery or
+`EMAIL_OUTBOX_POLLING_INTERVAL_SECONDS` to change its polling interval. Configure
+SMTP in the deployment environment using `SmtpSettings__Host`,
+`SmtpSettings__Port`, `SmtpSettings__UserName`, `SmtpSettings__Password`,
+`SmtpSettings__FromEmail`, and optionally `SmtpSettings__FromName` and
+`SmtpSettings__UseStartTls`. The development configuration intentionally leaves
+email delivery disabled; enable it with `EmailOutbox__Enabled=true` and configure
+SMTP if local delivery is required. An invitation response means the email was
+queued, not that the SMTP server accepted or delivered it.
 
 ## Ticket queue and AI assistance
 
@@ -68,10 +76,10 @@ On each test and production server:
 3. Create a private `.env` file in the deployment directory before the first
    deploy. Set `DEFAULT_CONNECTION`, `JWT_KEY`, `JWT_ISSUER`, and `JWT_AUDIENCE`.
    Use a unique, high-entropy JWT key for each environment. Optional settings
-   include `API_PORT`, `WEB_PORT`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and the
-   existing SMTP settings (for example `SmtpSettings__Password`). The configured
-   SQL Server must be reachable from the API container; attachments persist in a
-   Docker volume.
+   include `API_PORT`, `WEB_PORT`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
+   `EMAIL_OUTBOX_ENABLED`, `EMAIL_OUTBOX_POLLING_INTERVAL_SECONDS`, and the SMTP
+   settings listed above. The configured SQL Server must be reachable from the
+   API container; attachments persist in a Docker volume.
 4. In GitHub, create the `test` and `production` environments and configure each
    with `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, and
    `DEPLOY_PATH`. `DEPLOY_PATH` must be an absolute path using letters, numbers,

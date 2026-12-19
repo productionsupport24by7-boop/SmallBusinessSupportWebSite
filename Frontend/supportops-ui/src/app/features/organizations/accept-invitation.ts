@@ -47,6 +47,10 @@ export class AcceptInvitationComponent implements OnInit {
       this.errorMessage = 'Your password must be at least 8 characters.';
       return;
     }
+    if (!/[A-Z]/.test(this.password) || !/[a-z]/.test(this.password) || !/\d/.test(this.password)) {
+      this.errorMessage = 'Your password must include an uppercase letter, a lowercase letter, and a number.';
+      return;
+    }
     if (this.password !== this.confirmPassword) {
       this.errorMessage = 'The passwords do not match.';
       return;
@@ -69,7 +73,10 @@ export class AcceptInvitationComponent implements OnInit {
         error: (error: HttpErrorResponse) => {
           if (error.status === 0) this.errorMessage = 'Unable to connect to the account service. Please try again.';
           else if (error.status === 400 || error.status === 410) {
-            this.errorMessage = error.error?.message || 'This invitation is invalid or has expired. Ask your administrator to send another.';
+            const details = Array.isArray(error.error?.errors)
+              ? error.error.errors.filter((detail: unknown): detail is string => typeof detail === 'string').join(' ')
+              : '';
+            this.errorMessage = details || error.error?.message || 'This invitation is invalid or has expired. Ask your administrator to send another.';
           } else if (error.status === 409) this.errorMessage = 'An account already exists for this invitation. Try signing in.';
           else this.errorMessage = error.error?.message || error.error?.title || 'Unable to accept this invitation. Please try again.';
         },

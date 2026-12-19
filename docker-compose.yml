@@ -12,6 +12,8 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:?Set JWT_ISSUER}
       Jwt__Audience: ${JWT_AUDIENCE:?Set JWT_AUDIENCE}
       Jwt__ExpiryMinutes: ${JWT_EXPIRY_MINUTES:-60}
+      EmailOutbox__Enabled: ${EMAIL_OUTBOX_ENABLED:-true}
+      EmailOutbox__PollingIntervalSeconds: ${EMAIL_OUTBOX_POLLING_INTERVAL_SECONDS:-30}
       Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/}
       Ollama__Model: ${OLLAMA_MODEL:-qwen3:4b}
       TicketAttachments__LocalPath: /data/ticket-attachments
